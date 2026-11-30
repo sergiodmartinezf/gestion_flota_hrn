@@ -87,12 +87,12 @@
         <div class="mb-3">
             <label for="id_litros" class="form-label">Litros cargados *</label>
             <input type="number" name="litros" id="id_litros" 
-                   class="form-control" min="0.1" step="0.1" required
+                   class="form-control" min="1" max="100" step="0.01" required
                    value="{% if form.litros.value %}{{ form.litros.value }}{% endif %}">
             <div class="error-container">
                 <div class="error-mensaje" id="error-litros">Debe ingresar los litros cargados</div>
             </div>
-            <small class="text-muted">Cantidad de combustible en litros (ej: 45.5)</small>
+            <small class="text-muted">Cantidad de combustible entre 1 y 100 litros (ej: 45.5)</small>
         </div>
     </div>
 
@@ -108,13 +108,13 @@
             <div class="input-group">
                 <span class="input-group-text">$</span>
                 <input type="number" name="costo_total" id="id_costo_total" 
-                       class="form-control" min="1" max="200000" step="1" required
+                       class="form-control" min="1500" max="200000" step="1" required
                        value="{% if form.costo_total.value %}{{ form.costo_total.value }}{% endif %}">
             </div>
             <div class="error-container">
                 <div class="error-mensaje" id="error-costo_total">Debe ingresar el monto total</div>
             </div>
-            <small class="text-muted">Costo total de la carga (máximo $200.000; sin puntos)</small>
+            <small class="text-muted">Costo total de la carga (entre $1.500 y $200.000; sin puntos)</small>
         </div>
         
         
