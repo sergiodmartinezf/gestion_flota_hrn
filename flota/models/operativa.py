@@ -240,10 +240,10 @@ class PacienteTraslado(models.Model):
 class CargaCombustible(models.Model):
     id = models.AutoField(primary_key=True)
     fecha = models.DateField()
-    litros = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal('1')), MaxValueValidator(Decimal('100'))])
+    litros = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal('0'))])
     
     precio_unitario = models.IntegerField(null=True, blank=True, validators=[MinValueValidator(0)])
-    costo_total = models.IntegerField(validators=[MinValueValidator(1500), MaxValueValidator(200000)])
+    costo_total = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(200000)])
 
     # Control para rendimiento
     kilometraje_al_cargar = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(9999999)])

@@ -118,7 +118,7 @@ class FormularioCombustiblePasos {
                 }
                 
                 const litros = document.getElementById('id_litros').value;
-                const litrosErrores = this.validarNumeroDecimal(litros, 'litros', 1, 100, true);
+                const litrosErrores = this.validarNumeroDecimal(litros, 'litros', 0.1, 9999, true);
                 if (litrosErrores.length > 0) {
                     litrosErrores.forEach(error => this.mostrarError('litros', error));
                     esValido = false;
@@ -127,7 +127,7 @@ class FormularioCombustiblePasos {
                 
             case 3:
                 const costo = document.getElementById('id_costo_total').value;
-                const costoErrores = this.validarNumeroDecimal(costo, 'costo total', 1500, 200000, true);
+                const costoErrores = this.validarNumeroDecimal(costo, 'costo total', 1, 200000, true);
                 if (costoErrores.length > 0) {
                     costoErrores.forEach(error => this.mostrarError('costo_total', error));
                     esValido = false;
@@ -299,7 +299,7 @@ class FormularioCombustiblePasos {
                 }
                 
                 const litros = document.getElementById('id_litros').value;
-                const litrosErrores = this.validarNumeroDecimal(litros, 'litros', 1, 100, true);
+                const litrosErrores = this.validarNumeroDecimal(litros, 'litros', 0.1, 9999, true);
                 if (litrosErrores.length > 0) {
                     litrosErrores.forEach(error => this.mostrarError('litros', error));
                     esValido = false;
@@ -308,7 +308,7 @@ class FormularioCombustiblePasos {
                 
             case 3:
                 const costo = document.getElementById('id_costo_total').value;
-                const costoErrores = this.validarNumeroDecimal(costo, 'costo total', 1500, 200000, true);
+                const costoErrores = this.validarNumeroDecimal(costo, 'costo total', 1, 200000, true);
                 if (costoErrores.length > 0) {
                     costoErrores.forEach(error => this.mostrarError('costo_total', error));
                     esValido = false;

@@ -356,9 +356,9 @@ class CargaCombustibleForm(forms.ModelForm):
             'fecha': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'patente_vehiculo': forms.Select(attrs={'class': 'form-control'}),
             'kilometraje_al_cargar': forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'max': '9999999', 'step': '1'}),
-            'litros': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': '100', 'step': '0.01'}),
+            'litros': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'precio_unitario': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '0'}),
-            'costo_total': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1500', 'max': '200000'}),
+            'costo_total': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '200000'}),
             'conductor': forms.Select(attrs={'class': 'form-control'}),
             'cuenta_presupuestaria': forms.Select(attrs={'class': 'form-control'}),
         }
@@ -392,8 +392,6 @@ class CargaCombustibleForm(forms.ModelForm):
     def clean(self):
         cleaned_data = super().clean()
         costo = cleaned_data.get('costo_total')
-        if costo is not None and costo < 1500:
-            self.add_error('costo_total', 'El monto total no puede ser inferior a $1.500.')
         if costo is not None and costo > 200000:
             self.add_error('costo_total', 'El monto total no puede superar $200.000.')
 
