@@ -1,5 +1,5 @@
-import decimal
 import django.core.validators
+import decimal
 from django.db import migrations, models
 
 
