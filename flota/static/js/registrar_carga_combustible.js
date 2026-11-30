@@ -624,6 +624,24 @@ document.addEventListener('DOMContentLoaded', function() {
         element.addEventListener('input', function() {
             const campoId = this.id.replace('id_', '');
             formularioCombustiblePasos.ocultarError(campoId);
+
+            const reglasNumericas = {
+                litros: { nombre: 'litros', min: 1, max: 100 },
+                costo_total: { nombre: 'costo total', min: 1500, max: 200000 }
+            };
+            const regla = reglasNumericas[campoId];
+            if (regla && this.value !== '') {
+                const errores = formularioCombustiblePasos.validarNumeroDecimal(
+                    this.value,
+                    regla.nombre,
+                    regla.min,
+                    regla.max,
+                    true
+                );
+                if (errores.length > 0) {
+                    formularioCombustiblePasos.mostrarError(campoId, errores[0]);
+                }
+            }
         });
     });
     
