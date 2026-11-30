@@ -71,7 +71,11 @@ class Viaje(models.Model):
     no_aplica_camillero = models.BooleanField(default=True, verbose_name="No aplica Camillero")
 
     observaciones = models.TextField(blank=True, null=True)
-    
+
+    traslado_examen_documentos_medicamentos = models.BooleanField(default=False)
+    destino_traslado_especial = models.CharField(max_length=30, choices=DESTINOS_COMUNES, blank=True, default='')
+    detalle_destino_traslado_especial = models.CharField(max_length=200, blank=True, default='')
+
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 

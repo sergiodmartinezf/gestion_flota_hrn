@@ -133,6 +133,12 @@ class VehiculoForm(forms.ModelForm):
 class VehiculoArriendoForm(VehiculoForm):
     """Formulario de vehículo para registro de arriendo (sin VIN ni N° motor)."""
 
+    def clean_marca(self):
+        return super().clean_marca().upper()
+
+    def clean_modelo(self):
+        return super().clean_modelo().upper()
+
     class Meta(VehiculoForm.Meta):
         fields = [
             f for f in VehiculoForm.Meta.fields

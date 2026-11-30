@@ -647,12 +647,21 @@ def detalle_bitacora(request, id):
 
 
 @login_required
-@user_passes_test(es_administrador)
+@user_passes_test(es_conductor_o_admin)
 def eliminar_bitacora(request, id):
     hoja = get_object_or_404(
         HojaRuta.objects.select_related('vehiculo', 'conductor'),
         id=id,
     )
+    es_administrador = request.user.rol == 'Administrador'
+    es_conductor_propietario = (
+        request.user.rol == 'Conductor'
+        and hoja.conductor_id == request.user.pk
+        and hoja.abierta
+    )
+    if not (es_administrador or es_conductor_propietario):
+        messages.error(request, 'Solo puedes cancelar tus propias bitácoras abiertas.')
+        return redirect('bitacora_inteligente')
     if request.method == 'POST':
         hoja_id = hoja.id
         hoja.delete()

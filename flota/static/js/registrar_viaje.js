@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     initFormsetTripulacion();
     initLlevaPacientes();
+    initTrasladoEspecial();
     initFormsetPacientes();
     restriccionesCamionetaFilas();
     
@@ -49,7 +50,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Cambiar el título de la sección de pacientes/pasajeros
         const headerLabel = document.getElementById('paciente-label');
-        if (headerLabel) headerLabel.innerText = '2. Pasajeros';
+        if (headerLabel) headerLabel.innerText = '2. Pasajeros/Exámenes';
         
         // Fijar la categoría de traslado a 'Administrativo' y deshabilitar el campo (aunque esté oculto)
         // Cambiar textos específicos adicionales
@@ -257,6 +258,32 @@ function initFormsetTripulacion() {
     actualizarTotalFormsTripulacion();
 }
 
+function initTrasladoEspecial() {
+    const checkbox = document.getElementById('id_traslado_examen_documentos_medicamentos');
+    const destinoContainer = document.getElementById('destino-traslado-especial-container');
+    const destino = document.getElementById('id_destino_traslado_especial');
+    const detalleContainer = document.getElementById('detalle-destino-traslado-especial-container');
+    const detalle = document.getElementById('id_detalle_destino_traslado_especial');
+    if (!checkbox || !destinoContainer || !destino) return;
+
+    function aplicarEstado() {
+        const activo = checkbox.checked;
+        destinoContainer.style.display = activo ? 'block' : 'none';
+        destino.required = activo;
+        if (!activo) destino.value = '';
+
+        const requiereDetalle = activo && ['DOMICILIO', 'OTRO'].includes(destino.value);
+        if (detalleContainer) detalleContainer.style.display = requiereDetalle ? 'block' : 'none';
+        if (detalle) {
+            detalle.required = requiereDetalle;
+            if (!requiereDetalle) detalle.value = '';
+        }
+    }
+
+    checkbox.addEventListener('change', aplicarEstado);
+    destino.addEventListener('change', aplicarEstado);
+    aplicarEstado();
+}
 /** Checkbox: el viaje incluye pacientes/pasajeros antes de poder agregar filas. */
 function initLlevaPacientes() {
     const checkbox = document.getElementById('lleva-pacientes');

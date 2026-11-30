@@ -136,12 +136,16 @@ class ViajeForm(forms.ModelForm):
             'hora_salida', 'hora_llegada', 'km_salida', 'km_llegada',
             'hora_salida_hbo', 'hora_llegada_hbo',
             'no_aplica_enfermero', 'no_aplica_camillero',
-            'observaciones',
+            'observaciones', 'traslado_examen_documentos_medicamentos',
+            'destino_traslado_especial', 'detalle_destino_traslado_especial',
         ]
         widgets = {
             'hora_salida': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
             'km_salida': forms.NumberInput(attrs={'class': 'form-control'}),
             'observaciones': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+            'traslado_examen_documentos_medicamentos': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'destino_traslado_especial': forms.Select(attrs={'class': 'form-select'}),
+            'detalle_destino_traslado_especial': forms.TextInput(attrs={'class': 'form-control', 'maxlength': '200'}),
             'no_aplica_enfermero': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'no_aplica_camillero': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
@@ -173,6 +177,19 @@ class ViajeForm(forms.ModelForm):
                     f'El KM de llegada ({km_llegada}) supera el margen de 400 km respecto '
                     f'al KM inicial de la hoja ({self.hoja_ruta.km_inicio}). Máximo permitido: {km_maximo} km.'
                 )
+
+        es_traslado_especial = cleaned_data.get('traslado_examen_documentos_medicamentos')
+        destino_especial = cleaned_data.get('destino_traslado_especial')
+        detalle_destino = (cleaned_data.get('detalle_destino_traslado_especial') or '').strip()
+        if es_traslado_especial:
+            if not destino_especial:
+                self.add_error('destino_traslado_especial', 'Debe seleccionar el destino del traslado.')
+            elif destino_especial in ('DOMICILIO', 'OTRO') and not detalle_destino:
+                self.add_error('detalle_destino_traslado_especial', 'Debe especificar la dirección o el detalle del destino.')
+            cleaned_data['detalle_destino_traslado_especial'] = detalle_destino
+        else:
+            cleaned_data['destino_traslado_especial'] = ''
+            cleaned_data['detalle_destino_traslado_especial'] = ''
 
         return cleaned_data
 
