@@ -29,6 +29,10 @@
         <a href="{% url 'detalle_bitacora' hoja.id %}" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Volver al detalle
         </a>
+        {% else %}
+        <a href="{% url 'eliminar_bitacora' hoja.id %}" class="btn btn-danger">
+            <i class="bi bi-x-circle"></i> Cancelar viaje
+        </a>
         {% endif %}
     </div>
 
@@ -219,7 +223,7 @@
 
                         <h5 class="border-bottom pb-2 mb-3 mt-4">
                             <span id="paciente-label">
-                                {% if hoja.vehiculo.tipo_carroceria == 'Camioneta' %}2. Pasajeros{% else %}3. Pacientes{% endif %}
+                                {% if hoja.vehiculo.tipo_carroceria == 'Camioneta' %}2. Pasajeros/Exámenes{% else %}3. Pacientes/Exámenes{% endif %}
                             </span>
                         </h5>
 
@@ -232,6 +236,23 @@
                                     Este viaje incluye traslado de pacientes
                                 {% endif %}
                             </label>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            {{ form.traslado_examen_documentos_medicamentos }}
+                            <label class="form-check-label" for="id_traslado_examen_documentos_medicamentos">
+                                Este viaje fue por traslado de examen/documentos/medicamentos
+                            </label>
+                        </div>
+                        <div id="destino-traslado-especial-container" class="mb-3" style="display: none;">
+                            <label for="id_destino_traslado_especial" class="form-label">Destino del traslado *</label>
+                            {{ form.destino_traslado_especial }}
+                            {% if form.destino_traslado_especial.errors %}<div class="text-danger small">{{ form.destino_traslado_especial.errors }}</div>{% endif %}
+                        </div>
+                        <div id="detalle-destino-traslado-especial-container" class="mb-3" style="display: none;">
+                            <label for="id_detalle_destino_traslado_especial" class="form-label">Dirección / detalle *</label>
+                            {{ form.detalle_destino_traslado_especial }}
+                            {% if form.detalle_destino_traslado_especial.errors %}<div class="text-danger small">{{ form.detalle_destino_traslado_especial.errors }}</div>{% endif %}
                         </div>
 
                         <div id="seccion-pacientes" style="display: none;">
@@ -423,6 +444,6 @@
 
 {% block extra_js %}
 <script src="{% static 'js/formateador_rut.js' %}"></script>
-<script src="{% static 'js/registrar_viaje.js' %}"></script>
+<script src="{% static 'js/registrar_viaje.js' %}?v=2"></script>
 {% endblock %}
 
