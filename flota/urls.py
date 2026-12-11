@@ -54,6 +54,7 @@ urlpatterns = [
     # Mantenimiento: registro unificado desde calendario (preventivo y correctivo)
     path('mantenimientos/programar/', views.programar_mantenimiento, name='programar_mantenimiento'),
     path('mantenimientos/listar/', views.listar_mantenimientos, name='listar_mantenimientos'),
+    path('mantenimientos/detalle/<int:id>/', views.detalle_mantenimiento, name='detalle_mantenimiento'),
     path('mantenimientos/calendario/', views.calendario_mantenciones, name='calendario_mantenciones'),
     # Con parámetros
     path('mantenimientos/editar/<int:id>/', views.editar_mantenimiento, name='editar_mantenimiento'),

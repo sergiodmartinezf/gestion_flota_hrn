@@ -148,6 +148,9 @@
                             </td>
                             <td>${{ mantenimiento.costo_total_real|clp_bruto|default:"0" }}</td>
                             <td>
+                                <a href="{% url 'detalle_mantenimiento' mantenimiento.id %}?origen=listado" class="btn btn-sm btn-outline-primary me-1" title="Ver mantenimiento" aria-label="Ver mantenimiento">
+                                    <i class="bi bi-eye"></i>
+                                </a>
                                 {% if user.rol == 'Administrador' %}
                                 {% if mantenimiento.estado == 'Programado' or mantenimiento.estado == 'En taller' %}
                                     <a href="{% url 'finalizar_mantenimiento' mantenimiento.id %}" class="btn btn-sm btn-success me-1" title="Finalizar Mantenimiento">

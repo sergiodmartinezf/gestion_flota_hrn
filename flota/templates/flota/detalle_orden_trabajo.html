@@ -42,9 +42,7 @@
                                 <tr>
                                     <th>Proveedor/Taller:</th>
                                     <td>
-                                        <a href="#" class="text-decoration-none">
-                                            {{ orden.proveedor.nombre_fantasia }}
-                                        </a>
+                                        {{ orden.proveedor.nombre_fantasia }}
                                     </td>
                                 </tr>
                                 <tr>
@@ -109,7 +107,7 @@
                                     </td>
                                     <td>${{ mantenimiento.costo_total_real|floatformat:2 }}</td>
                                     <td>
-                                        <a href="#" class="btn btn-sm btn-outline-primary">
+                                        <a href="{% url 'detalle_mantenimiento' mantenimiento.id %}?origen=orden_trabajo" class="btn btn-sm btn-outline-primary" title="Ver mantenimiento">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                     </td>

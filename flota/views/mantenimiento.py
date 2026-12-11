@@ -16,6 +16,17 @@ from .utilidades import es_administrador
 from ..utils import exportar_planilla_mantenimientos_excel
 
 @login_required
+def detalle_mantenimiento(request, id):
+    mantenimiento = get_object_or_404(
+        Mantenimiento.objects.select_related('vehiculo', 'proveedor', 'orden_trabajo', 'orden_compra'),
+        id=id,
+    )
+    volver_a_orden = request.GET.get('origen') == 'orden_trabajo' and mantenimiento.orden_trabajo_id is not None
+    return render(request, 'flota/detalle_mantenimiento.html', {
+        'mantenimiento': mantenimiento,
+        'volver_a_orden': volver_a_orden,
+    })
+@login_required
 @user_passes_test(es_administrador)
 def programar_mantenimiento(request):
     """

@@ -296,6 +296,10 @@ function initLlevaPacientes() {
         const activo = checkbox.checked;
         seccion.style.display = activo ? 'block' : 'none';
         if (addButton) addButton.disabled = !activo;
+        if (activo && container && !container.querySelector('.paciente-row') && addButton) {
+            // Crear la primera fila al activar el traslado de pacientes.
+            addButton.click();
+        }
         if (!activo && container) {
             container.querySelectorAll('.paciente-row').forEach(row => row.remove());
             const totalFormsInput = document.getElementById('id_pacientes-TOTAL_FORMS');

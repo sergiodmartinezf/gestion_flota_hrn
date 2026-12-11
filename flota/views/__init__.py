@@ -55,6 +55,7 @@ from .viajes import (
 from .mantenimiento import (
     programar_mantenimiento,
     listar_mantenimientos,
+    detalle_mantenimiento,
     cambiar_estado_mantenimiento,
     editar_mantenimiento,
     finalizar_mantenimiento,
@@ -169,6 +170,7 @@ __all__ = [
     'cerrar_hoja_ruta',
     'programar_mantenimiento',
     'listar_mantenimientos',
+    'detalle_mantenimiento',
     'cambiar_estado_mantenimiento',
     'editar_mantenimiento',
     'finalizar_mantenimiento',
