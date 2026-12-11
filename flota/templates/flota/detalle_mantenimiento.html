@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-tools"></i> Detalle del mantenimiento</h2>
+            <p class="text-muted mb-0">{{ mantenimiento.get_tipo_mantencion_display }} · {{ mantenimiento.vehiculo.patente }}</p>
+        </div>
+        {% if volver_a_orden %}
+        <a href="{% url 'detalle_orden_trabajo' mantenimiento.orden_trabajo_id %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver a la orden de trabajo
+        </a>
+        {% else %}
+        <a href="{% url 'listar_mantenimientos' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver a mantenimientos
+        </a>
+        {% endif %}
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header"><strong>Información del mantenimiento</strong></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6"><strong>Estado:</strong><br>{{ mantenimiento.get_estado_display }}</div>
+                        <div class="col-md-6"><strong>Vehículo:</strong><br>{{ mantenimiento.vehiculo.patente }} · {{ mantenimiento.vehiculo.marca }} {{ mantenimiento.vehiculo.modelo }}</div>
+                        <div class="col-md-6"><strong>Proveedor:</strong><br>{{ mantenimiento.proveedor.nombre_fantasia }}</div>
+                        <div class="col-md-6"><strong>Orden de trabajo:</strong><br>{% if mantenimiento.orden_trabajo %}<a href="{% url 'detalle_orden_trabajo' mantenimiento.orden_trabajo_id %}">{{ mantenimiento.orden_trabajo.nro_ot }}</a>{% else %}Sin orden asociada{% endif %}</div>
+                        <div class="col-md-6"><strong>Fecha de ingreso:</strong><br>{{ mantenimiento.fecha_ingreso|date:"d/m/Y" }}</div>
+                        <div class="col-md-6"><strong>Fecha de salida:</strong><br>{{ mantenimiento.fecha_salida|date:"d/m/Y"|default:"Pendiente" }}</div>
+                        <div class="col-md-6"><strong>KM al ingreso:</strong><br>{{ mantenimiento.km_al_ingreso }} km</div>
+                        <div class="col-md-6"><strong>Orden de compra:</strong><br>{% if mantenimiento.orden_compra %}<a href="{% url 'detalle_orden_compra' mantenimiento.orden_compra_id %}">{{ mantenimiento.orden_compra.nro_oc }}</a>{% else %}Sin OC asociada{% endif %}</div>
+                        <div class="col-12"><strong>Trabajo / observaciones:</strong><div class="border rounded p-3 bg-light mt-1">{{ mantenimiento.descripcion_trabajo|default:"Sin observaciones"|linebreaks }}</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header"><strong>Costos</strong></div>
+                <div class="card-body">
+                    <p>Mano de obra: ${{ mantenimiento.costo_mano_obra|floatformat:0 }}</p>
+                    <p>Repuestos: ${{ mantenimiento.costo_repuestos|floatformat:0 }}</p>
+                    <p>Materiales: ${{ mantenimiento.costo_materiales|floatformat:0 }}</p>
+                    <hr><p class="mb-0"><strong>Total real: ${{ mantenimiento.costo_total_real|floatformat:0 }}</strong></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
