@@ -1,5 +1,5 @@
 from django.shortcuts import render, get_object_or_404
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db.models import Sum, Count
 from decimal import Decimal
 from calendar import monthrange
@@ -30,7 +30,10 @@ from .exportaciones import (
     exportar_variacion_excel,
     exportar_disponibilidad_excel,
 )
+from ..utilidades import es_administrador, es_visualizador
 
+@login_required
+@user_passes_test(lambda user: es_administrador(user) or es_visualizador(user))
 def reportes(request):
     """
     Reportes: costos, variación presupuestaria y disponibilidad (HTML o Excel).
@@ -316,7 +319,9 @@ def reportes(request):
         'rendimientos_list': rendimientos_list,
         'costo_por_litro_list': costo_por_litro_list,
         'costo_preventivo_km_list': costo_preventivo_km_list,
+        'costo_preventivo_km_list_json': json.dumps(costo_preventivo_km_list),
         'costo_correctivo_km_list': costo_correctivo_km_list,
+        'costo_correctivo_km_list_json': json.dumps(costo_correctivo_km_list),
         'disponibilidad_global_json': disponibilidad_global_json,
         'dias_fuera_mensual_json': dias_fuera_mensual_json,
         'patentes_disp': list(patentes_disp_ordenadas),

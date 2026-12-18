@@ -23,8 +23,8 @@
     console.log('window.rendimientosList asignado', window.rendimientosList);
     window.costoPorLitroList = {{ costo_por_litro_list|safe }};
     console.log('window.costoPorLitroList asignado', window.costoPorLitroList);
-    window.costoPreventivoKmList = {{ costo_preventivo_km_list|safe }};
-    window.costoCorrectivoKmList = {{ costo_correctivo_km_list|safe }};
+    window.costoPreventivoKmList = {{ costo_preventivo_km_list_json|safe }};
+    window.costoCorrectivoKmList = {{ costo_correctivo_km_list_json|safe }};
     window.costoMantenimientoTotalKmList = [
         {% for item in reporte %}
             {% if item.costo_mant_por_km %}
