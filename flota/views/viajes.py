@@ -4,6 +4,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.db.models import Sum
+from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -536,43 +537,60 @@ def modificar_viaje(request, id):
 def listar_bitacoras(request):
     # Filtro base según rol de usuario
     if request.user.rol == 'Conductor':
-        bitacoras = HojaRuta.objects.filter(conductor=request.user).order_by('-fecha', '-creado_en')
+        bitacoras = HojaRuta.objects.filter(conductor=request.user)
     else:
         bitacoras = HojaRuta.objects.all()
 
-    # Filtros
+    # Filtros existentes
     desde_filtro = request.GET.get('desde', '')
     hasta_filtro = request.GET.get('hasta', '')
-    conductor_filtro = request.GET.get('conductor')
-    estado_filtro = request.GET.get('estado')
-    vehiculo_filtro = request.GET.get('vehiculo')
+    conductor_filtro = request.GET.get('conductor', '')
+    estado_filtro = request.GET.get('estado', '')
+    vehiculo_filtro = request.GET.get('vehiculo', '')
 
     if desde_filtro:
         bitacoras = bitacoras.filter(fecha__gte=desde_filtro)
-
     if hasta_filtro:
         bitacoras = bitacoras.filter(fecha__lte=hasta_filtro)
-
     if conductor_filtro:
         bitacoras = bitacoras.filter(conductor__rut=conductor_filtro)
-
-    if estado_filtro:
-        if estado_filtro == 'abierta':
-            bitacoras = bitacoras.filter(abierta=True)
-        elif estado_filtro == 'cerrada':
-            bitacoras = bitacoras.filter(abierta=False)
-
+    if estado_filtro == 'abierta':
+        bitacoras = bitacoras.filter(abierta=True)
+    elif estado_filtro == 'cerrada':
+        bitacoras = bitacoras.filter(abierta=False)
     if vehiculo_filtro:
         bitacoras = bitacoras.filter(vehiculo__patente=vehiculo_filtro)
 
-    bitacoras = bitacoras.order_by('-fecha', '-creado_en')
+    # Cada página representa un mes disponible, del más reciente al más antiguo.
+    periodos = list(bitacoras.dates('fecha', 'month', order='DESC'))
+    mes_param = request.GET.get('mes', '')
+    try:
+        mes_seleccionado = datetime.strptime(mes_param, '%Y-%m').date().replace(day=1)
+    except ValueError:
+        mes_seleccionado = periodos[0] if periodos else timezone.localdate().replace(day=1)
+    if mes_seleccionado not in periodos and periodos:
+        mes_seleccionado = periodos[0]
 
-    # Obtener datos para filtros
+    bitacoras_mes = bitacoras.filter(
+        fecha__year=mes_seleccionado.year,
+        fecha__month=mes_seleccionado.month,
+    ).select_related('vehiculo', 'conductor').order_by('-fecha', '-creado_en')
+    pagina = Paginator(bitacoras_mes, 50).get_page(request.GET.get('pagina'))
+
+    indice_periodo = periodos.index(mes_seleccionado) if mes_seleccionado in periodos else -1
+    mes_mas_reciente = periodos[indice_periodo - 1] if indice_periodo > 0 else None
+    mes_mas_antiguo = periodos[indice_periodo + 1] if indice_periodo >= 0 and indice_periodo + 1 < len(periodos) else None
+
     vehiculos = Vehiculo.objects.all().order_by('patente')
     conductores = Usuario.objects.filter(rol='Conductor', activo=True).order_by('nombre', 'apellido')
 
     return render(request, 'flota/listar_bitacoras.html', {
-        'bitacoras': bitacoras,
+        'bitacoras': pagina.object_list,
+        'pagina': pagina,
+        'periodos': periodos,
+        'mes_seleccionado': mes_seleccionado,
+        'mes_mas_reciente': mes_mas_reciente,
+        'mes_mas_antiguo': mes_mas_antiguo,
         'vehiculos': vehiculos,
         'conductores': conductores,
         'vehiculo_filtro': vehiculo_filtro,
