@@ -21,8 +21,8 @@
     text-align: center;
     position: relative;
 }
-
-.paso-item:before {
+/* Indicador de paso 1 y 2 */
+.paso-item:before { 
     content: counter(step);
     counter-increment: step;
     width: 40px;
@@ -76,7 +76,7 @@
 
 .paso-card-header {
     background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-    border-bottom: 1px solid #dee2e6;
+    border-bottom: 1px solid #e6dede;
     padding: 1.5rem;
 }
 

@@ -49,7 +49,7 @@
     align-items: center;
     margin-bottom: 1.5rem;
     padding-bottom: 0.75rem;
-    border-bottom: 1px solid #dee2e6;
+    border-bottom: 1px solid #fd7e14;
 }
 
 .combustible-paso-titulo {
@@ -64,7 +64,7 @@
 }
 
 .combustible-paso-indicador {
-    background-color: #6c757d;
+    background-color: #fd7e14;
     color: white;
     padding: 4px 12px;
     border-radius: 20px;
