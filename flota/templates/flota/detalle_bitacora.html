@@ -222,6 +222,24 @@
 </div>
 
 {% if puede_gestionar and hoja.abierta %}
+{% if request.GET.confirmar_hoja_sin_recorrido %}
+<div class="modal fade" id="modalHojaSinRecorrido" tabindex="-1" aria-labelledby="modalHojaSinRecorridoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalHojaSinRecorridoLabel">Hoja de ruta sin recorrido</h5>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Su hoja de ruta actual no posee algún viaje registrado y/o su recorrido es cero ¿Qué opción prefiere?</p>
+            </div>
+            <div class="modal-footer">
+                <a href="{% url 'eliminar_bitacora' hoja.id %}" class="btn btn-danger">Eliminar hoja de ruta</a>
+                <a href="{% url 'agregar_viaje' hoja.id %}" class="btn btn-primary">Requiero añadir un viaje</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 <div class="modal fade" id="modalHojaAbierta" tabindex="-1" aria-labelledby="modalHojaAbiertaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -272,6 +290,13 @@
 {% block extra_js %}
 <script src="{% static 'js/validar_km_cierre.js' %}"></script>
 {% if puede_gestionar and hoja.abierta %}
+{% if request.GET.confirmar_hoja_sin_recorrido %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalHojaSinRecorrido')).show();
+});
+</script>
+{% endif %}
 <script>
 document.getElementById('btnCerrarDesdeAviso').addEventListener('click', function () {
     const aviso = bootstrap.Modal.getInstance(document.getElementById('modalHojaAbierta'));

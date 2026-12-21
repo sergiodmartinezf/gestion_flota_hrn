@@ -246,6 +246,11 @@ def cerrar_hoja_ruta(request, id):
                 )
                 return _redirect_cerrar_hoja(request, hoja)
 
+            viajes_registrados = list(hoja.viajes.all())
+            km_recorridos_viajes = sum(viaje.km_recorridos_calculados for viaje in viajes_registrados)
+            if not viajes_registrados or km_recorridos_viajes == 0 or km_final == hoja.km_inicio:
+                return redirect(f"{reverse('detalle_bitacora', args=[hoja.id])}?confirmar_hoja_sin_recorrido=1")
+
             ultimo_viaje = hoja.viajes.order_by('-km_llegada').first()
             if ultimo_viaje and ultimo_viaje.km_llegada and km_final < ultimo_viaje.km_llegada:
                 messages.warning(request, f"Atención: El KM de cierre es menor al del último viaje registrado ({ultimo_viaje.km_llegada}).")
