@@ -358,7 +358,7 @@ def panel_control(request):
             'programado': [int(prog_prev), int(prog_corr)],
             'ejecutado': [int(ejec_prev), int(ejec_corr)]
         }),
-        'total_prog': prog_prev + prog_corr,
+        'total_prog': total_asignado,
         'total_ejec': total_ejecutado_real,
         'vehiculos': vehiculos,
         'json_finance': json.dumps(finance_data),
