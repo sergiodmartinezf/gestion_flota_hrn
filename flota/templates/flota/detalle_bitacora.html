@@ -185,13 +185,25 @@
     <!-- Acciones adicionales -->
     <div class="mt-3 d-flex justify-content-between">
         {% if user.rol == 'Conductor' %}
+        {% if hoja.abierta and puede_gestionar %}
+        <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#modalHojaAbierta">
+            <i class="bi bi-list"></i> Volver a Historial
+        </button>
+        {% else %}
         <a href="{% url 'historial_conductor' %}?{{ request.GET.urlencode }}" class="btn btn-secondary">
             <i class="bi bi-list"></i> Volver a Historial
         </a>
+        {% endif %}
+        {% else %}
+        {% if hoja.abierta and puede_gestionar %}
+        <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#modalHojaAbierta">
+            <i class="bi bi-list"></i> Volver a Lista
+        </button>
         {% else %}
         <a href="{% url 'listar_bitacoras' %}?{{ request.GET.urlencode }}" class="btn btn-secondary">
             <i class="bi bi-list"></i> Volver a Lista
         </a>
+        {% endif %}
         {% endif %}
         
         {% if puede_gestionar %}
@@ -210,6 +222,24 @@
 </div>
 
 {% if puede_gestionar and hoja.abierta %}
+<div class="modal fade" id="modalHojaAbierta" tabindex="-1" aria-labelledby="modalHojaAbiertaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalHojaAbiertaLabel">Hoja de ruta abierta</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Tu hoja de ruta sigue abierta, ¿qué deseas realizar?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" id="btnCerrarDesdeAviso">Cerrar hoja</button>
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Continuar con la hoja de ruta actual</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="modal fade" id="modalCerrarHoja" tabindex="-1" aria-labelledby="modalCerrarHojaLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -241,6 +271,18 @@
 
 {% block extra_js %}
 <script src="{% static 'js/validar_km_cierre.js' %}"></script>
+{% if puede_gestionar and hoja.abierta %}
+<script>
+document.getElementById('btnCerrarDesdeAviso').addEventListener('click', function () {
+    const aviso = bootstrap.Modal.getInstance(document.getElementById('modalHojaAbierta'));
+    aviso.hide();
+    document.getElementById('modalHojaAbierta').addEventListener('hidden.bs.modal', function abrirCierre() {
+        document.getElementById('modalHojaAbierta').removeEventListener('hidden.bs.modal', abrirCierre);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalCerrarHoja')).show();
+    });
+});
+</script>
+{% endif %}
 {% endblock %}
 
 

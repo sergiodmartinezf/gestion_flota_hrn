@@ -30,24 +30,24 @@
                         {% endif %}
 
                         <li>
-                            <a href="{% if user.rol == 'Conductor' %}{% url 'bitacora_inteligente' %}{% else %}{% url 'listar_bitacoras' %}{% endif %}">
+                            <a href="{% if user.rol == 'Conductor' %}{% url 'bitacora_inteligente' %}{% else %}{% url 'listar_bitacoras' %}{% endif %}"{% if hoja_ruta_abierta %} data-hoja-protegida="true"{% endif %}>
                                 <i class="bi bi-journal-text"></i> Bitácora
                             </a>
                         </li>
                         <li>
-                            <a href="{% if user.rol == 'Conductor' %}{% url 'registrar_carga_combustible' %}{% else %}{% url 'listar_cargas_combustible' %}{% endif %}">
+                            <a href="{% if user.rol == 'Conductor' %}{% url 'registrar_carga_combustible' %}{% else %}{% url 'listar_cargas_combustible' %}{% endif %}"{% if hoja_ruta_abierta %} data-hoja-protegida="true"{% endif %}>
                                 <i class="bi bi-fuel-pump"></i> Combustible
                             </a>
                         </li>
                         <li>
-                            <a href="{% if user.rol == 'Conductor' %}{% url 'registrar_incidente' %}{% else %}{% url 'listar_incidentes' %}{% endif %}">
+                            <a href="{% if user.rol == 'Conductor' %}{% url 'registrar_incidente' %}{% else %}{% url 'listar_incidentes' %}{% endif %}"{% if hoja_ruta_abierta %} data-hoja-protegida="true"{% endif %}>
                                 <i class="bi bi-exclamation-triangle"></i> Incidente
                             </a>
                         </li>
                         
                         {% if user.rol == 'Conductor' %}
                         <li>
-                            <a href="{% url 'historial_conductor' %}">
+                            <a href="{% url 'historial_conductor' %}"{% if hoja_ruta_abierta %} data-hoja-protegida="true"{% endif %}>
                                 <i class="bi bi-clock-history"></i> Historial
                             </a>
                         </li>
@@ -70,7 +70,7 @@
                     
                         {% endif %}
                         <hr>
-                        <li><a href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i> Cerrar Sesión</a></li>
+                        <li><a href="{% url 'logout' %}"{% if hoja_ruta_abierta %} data-hoja-protegida="true"{% endif %}><i class="bi bi-box-arrow-right"></i> Cerrar Sesión</a></li>
                     </ul>
                 </div>
             </nav>
@@ -148,6 +148,72 @@
         </div>
     </div>
     <script src="{% static 'js/sesion_inactiva.js' %}"></script>
+    {% endif %}
+    {% if hoja_ruta_abierta %}
+    <div class="modal fade" id="modalHojaRutaNavegacion" tabindex="-1" aria-labelledby="modalHojaRutaNavegacionLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalHojaRutaNavegacionLabel">Hoja de ruta abierta</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div>
+                    <div class="modal-body">
+                        <p>Tu hoja de ruta sigue abierta, ¿qué deseas realizar?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" id="btnCerrarHojaDesdeNavegacion">Cerrar hoja</button>
+                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Continuar con la hoja de ruta actual</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modalCerrarHojaNavegacion" tabindex="-1" aria-labelledby="modalCerrarHojaNavegacionLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalCerrarHojaNavegacionLabel">Cerrar Hoja de Ruta #{{ hoja_ruta_abierta.id }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <form method="post" action="{% url 'cerrar_hoja_ruta' hoja_ruta_abierta.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="detalle">
+                    <div class="modal-body">
+                        <label for="km-cierre-navegacion" class="form-label">Ingrese el kilometraje final del turno:</label>
+                        <input type="number" id="km-cierre-navegacion" name="km_cierre" class="form-control" min="{{ hoja_ruta_abierta.km_inicio }}" data-km-inicio="{{ hoja_ruta_abierta.km_inicio }}" data-margen-km="400" value="{{ km_final_sugerido|stringformat:'s' }}" step="1" required>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-danger">Cerrar Hoja</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="{% static 'js/validar_km_cierre.js' %}"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('modalHojaRutaNavegacion');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        document.querySelectorAll('[data-hoja-protegida="true"]').forEach(function (link) {
+            link.addEventListener('click', function (event) {
+                event.preventDefault();
+                modal.show();
+            });
+        });
+        document.getElementById('btnCerrarHojaDesdeNavegacion').addEventListener('click', function () {
+            modal.hide();
+            modalEl.addEventListener('hidden.bs.modal', function abrirCierre() {
+                modalEl.removeEventListener('hidden.bs.modal', abrirCierre);
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('modalCerrarHojaNavegacion')).show();
+            });
+        });
+        document.querySelector('#modalHojaRutaNavegacion [data-bs-dismiss="modal"].btn-primary').addEventListener('click', function () {
+            window.location.href = "{% url 'detalle_bitacora' hoja_ruta_abierta.id %}";
+        });
+    });
+    </script>
     {% endif %}
     {% block extra_js %}{% endblock %}
 </body>
