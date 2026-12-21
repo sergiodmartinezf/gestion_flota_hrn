@@ -244,9 +244,13 @@ def panel_control(request):
 
     ejec_prev = total_preventivo
     ejec_corr = total_correctivo
+    total_programado_mantenimientos = prog_prev + prog_corr
     # El KPI refleja el gasto real en mantenimientos preventivos y correctivos.
     total_ejecutado_real = ejec_prev + ejec_corr
-    porcentaje_gasto = (total_ejecutado_real / total_asignado * 100) if total_asignado > 0 else 0
+    porcentaje_gasto = (
+        total_ejecutado_real / total_programado_mantenimientos * 100
+        if total_programado_mantenimientos > 0 else 0
+    )
     porcentaje_barra = min(max(porcentaje_gasto, 0), 100)
 
     # --- Factor Plata (drill‑down financiero) ---
@@ -355,7 +359,7 @@ def panel_control(request):
             'programado': [int(prog_prev), int(prog_corr)],
             'ejecutado': [int(ejec_prev), int(ejec_corr)]
         }),
-        'total_prog': total_asignado,
+        'total_prog': total_programado_mantenimientos,
         'total_ejec': total_ejecutado_real,
         'vehiculos': vehiculos,
         'json_finance': json.dumps(finance_data),
