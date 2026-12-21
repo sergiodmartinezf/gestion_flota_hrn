@@ -244,9 +244,13 @@ def panel_control(request):
 
     ejec_prev = total_preventivo
     ejec_corr = total_correctivo
-    total_ejecutado_real = ejec_prev + ejec_corr
-    # Porcentaje de ejecución sobre el total programado original (incluye correctivos)
+    # Usar la ejecución acumulada en los presupuestos, que incluye los gastos
+    # recalculados de mantenimiento, combustible, arriendos y órdenes de compra.
+    total_ejecutado_real = presupuestos_todos.aggregate(
+        total=Sum('monto_ejecutado')
+    )['total'] or 0
     porcentaje_gasto = (total_ejecutado_real / total_asignado * 100) if total_asignado > 0 else 0
+    porcentaje_barra = min(max(porcentaje_gasto, 0), 100)
 
     # --- Factor Plata (drill‑down financiero) ---
     gasto_mensual = []
@@ -321,6 +325,7 @@ def panel_control(request):
         'presupuesto_total': total_asignado,
         'presupuesto_ejecutado': total_ejecutado_real,
         'presupuesto_pct': porcentaje_gasto,
+        'presupuesto_pct_barra': porcentaje_barra,
         'json_monthly_split': json.dumps({
             'labels': meses_labels,
             'preventivo': monthly_prev,
@@ -354,7 +359,7 @@ def panel_control(request):
             'ejecutado': [int(ejec_prev), int(ejec_corr)]
         }),
         'total_prog': prog_prev + prog_corr,
-        'total_ejec': ejec_prev + ejec_corr,
+        'total_ejec': total_ejecutado_real,
         'vehiculos': vehiculos,
         'json_finance': json.dumps(finance_data),
         'dias_por_vehiculo_json': json.dumps(dias_por_vehiculo_ambulancias),
