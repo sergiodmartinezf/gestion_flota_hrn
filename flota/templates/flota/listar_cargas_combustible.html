@@ -39,6 +39,16 @@
                     <input type="date" name="hasta" id="hasta" class="form-control" value="{{ hasta_filtro }}">
                 </div>
                 <div class="col-md-3">
+                    <label for="mes" class="form-label">Mes de cargas:</label>
+                    <select name="mes" id="mes" class="form-select">
+                        {% for periodo in periodos %}
+                        <option value="{{ periodo|date:'Y-m' }}" {% if periodo.year == mes_seleccionado.year and periodo.month == mes_seleccionado.month %}selected{% endif %}>{{ periodo|date:'m/Y' }}</option>
+                        {% empty %}
+                        <option value="{{ mes_seleccionado|date:'Y-m' }}" selected>{{ mes_seleccionado|date:'m/Y' }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
                     <label for="conductor" class="form-label">Conductor:</label>
                     <select name="conductor" id="conductor" class="form-select">
                         <option value="">Todos los conductores</option>
@@ -54,7 +64,7 @@
                         <button type="submit" class="btn btn-primary">
                             <i class="bi bi-funnel"></i> Filtrar
                         </button>
-                        {% if vehiculo_filtro or desde_filtro or hasta_filtro or conductor_filtro %}
+                        {% if vehiculo_filtro or desde_filtro or hasta_filtro or conductor_filtro or request.GET.mes %}
                         <a href="{% url 'listar_cargas_combustible' %}" class="btn btn-secondary">
                             <i class="bi bi-x-circle"></i> Limpiar
                         </a>
@@ -112,6 +122,15 @@
             {% endif %}
         </div>
     </div>
+    {% if pagina.paginator.num_pages > 1 %}
+    <nav class="mt-3" aria-label="Paginación de cargas de combustible del mes">
+        <ul class="pagination justify-content-center">
+            {% if pagina.has_previous %}<li class="page-item"><a class="page-link" href="?{{ request.GET.urlencode }}&pagina={{ pagina.previous_page_number }}">Anterior</a></li>{% endif %}
+            <li class="page-item disabled"><span class="page-link">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span></li>
+            {% if pagina.has_next %}<li class="page-item"><a class="page-link" href="?{{ request.GET.urlencode }}&pagina={{ pagina.next_page_number }}">Siguiente</a></li>{% endif %}
+        </ul>
+    </nav>
+    {% endif %}
 </div>
 {% endblock %}
 

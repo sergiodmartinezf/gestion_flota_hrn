@@ -839,14 +839,30 @@ def listar_cargas_combustible(request):
     if vehiculo_filtro:
         cargas = cargas.filter(patente_vehiculo__patente=vehiculo_filtro)
 
-    cargas = cargas.order_by('-fecha')
+    periodos = list(cargas.dates('fecha', 'month', order='DESC'))
+    mes_param = request.GET.get('mes', '')
+    try:
+        mes_seleccionado = datetime.strptime(mes_param, '%Y-%m').date().replace(day=1)
+    except ValueError:
+        mes_seleccionado = periodos[0] if periodos else timezone.localdate().replace(day=1)
+    if mes_seleccionado not in periodos and periodos:
+        mes_seleccionado = periodos[0]
+
+    cargas_mes = cargas.filter(
+        fecha__year=mes_seleccionado.year,
+        fecha__month=mes_seleccionado.month,
+    ).select_related('patente_vehiculo', 'conductor').order_by('-fecha', '-id')
+    pagina = Paginator(cargas_mes, 50).get_page(request.GET.get('pagina'))
 
     # Obtener datos para filtros
     vehiculos = Vehiculo.objects.all().order_by('patente')
     conductores = Usuario.objects.filter(rol='Conductor', activo=True).order_by('nombre', 'apellido')
 
     return render(request, 'flota/listar_cargas_combustible.html', {
-        'cargas': cargas,
+        'cargas': pagina.object_list,
+        'pagina': pagina,
+        'periodos': periodos,
+        'mes_seleccionado': mes_seleccionado,
         'vehiculos': vehiculos,
         'conductores': conductores,
         'vehiculo_filtro': vehiculo_filtro,
