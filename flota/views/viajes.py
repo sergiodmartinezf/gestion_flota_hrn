@@ -236,6 +236,10 @@ def cerrar_hoja_ruta(request, id):
                 messages.error(request, f"El KM final ({km_final}) no puede ser menor al inicial ({hoja.km_inicio}).")
                 return _redirect_cerrar_hoja(request, hoja)
 
+            if km_final == hoja.km_inicio:
+                messages.error(request, 'Ingrese el kilometraje final del turno. Debe ser mayor al kilometraje inicial.')
+                return redirect(f"{reverse('detalle_bitacora', args=[hoja.id])}?reingresar_km_cierre=1")
+
             km_maximo_esperado = hoja.km_inicio + MARGEN_KM_CIERRE_HOJA
             if km_final > km_maximo_esperado:
                 messages.error(
@@ -247,9 +251,17 @@ def cerrar_hoja_ruta(request, id):
                 return _redirect_cerrar_hoja(request, hoja)
 
             viajes_registrados = list(hoja.viajes.all())
-            km_recorridos_viajes = sum(viaje.km_recorridos_calculados for viaje in viajes_registrados)
-            if not viajes_registrados or km_recorridos_viajes == 0 or km_final == hoja.km_inicio:
-                return redirect(f"{reverse('detalle_bitacora', args=[hoja.id])}?confirmar_hoja_sin_recorrido=1")
+            if not viajes_registrados:
+                return redirect(f"{reverse('detalle_bitacora', args=[hoja.id])}?hoja_sin_viajes=1")
+
+            viaje_sin_kilometros = next(
+                (viaje for viaje in viajes_registrados if viaje.km_recorridos_calculados == 0),
+                None,
+            )
+            if viaje_sin_kilometros:
+                return redirect(
+                    f"{reverse('detalle_bitacora', args=[hoja.id])}?viaje_sin_kilometros={viaje_sin_kilometros.id}"
+                )
 
             ultimo_viaje = hoja.viajes.order_by('-km_llegada').first()
             if ultimo_viaje and ultimo_viaje.km_llegada and km_final < ultimo_viaje.km_llegada:
@@ -695,13 +707,17 @@ def eliminar_bitacora(request, id):
 
 
 @login_required
-@user_passes_test(es_administrador)
+@user_passes_test(es_conductor_o_admin)
 def eliminar_viaje(request, id):
     viaje = get_object_or_404(
         Viaje.objects.select_related('hoja_ruta', 'hoja_ruta__conductor'),
         id=id,
     )
     hoja = viaje.hoja_ruta
+
+    if request.user != hoja.conductor and request.user.rol != 'Administrador':
+        messages.error(request, 'No tienes permiso para eliminar este viaje.')
+        return redirect('detalle_bitacora', id=hoja.id)
 
     if request.method == 'POST':
         viaje.delete()

@@ -151,11 +151,9 @@
                                         <a href="{% url 'modificar_viaje' viaje.id %}" class="btn btn-sm btn-warning me-1" title="Editar viaje">
                                             <i class="bi bi-pencil"></i>
                                         </a>
-                                        {% if user.rol == 'Administrador' %}
                                         <a href="{% url 'eliminar_viaje' viaje.id %}" class="btn btn-sm btn-danger" title="Eliminar viaje">
                                             <i class="bi bi-trash"></i>
                                         </a>
-                                        {% endif %}
                                     </td>
                                     {% endif %}
                                 </tr>
@@ -222,7 +220,7 @@
 </div>
 
 {% if puede_gestionar and hoja.abierta %}
-{% if request.GET.confirmar_hoja_sin_recorrido %}
+{% if request.GET.hoja_sin_viajes %}
 <div class="modal fade" id="modalHojaSinRecorrido" tabindex="-1" aria-labelledby="modalHojaSinRecorridoLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -230,11 +228,28 @@
                 <h5 class="modal-title" id="modalHojaSinRecorridoLabel">Hoja de ruta sin recorrido</h5>
             </div>
             <div class="modal-body">
-                <p class="mb-0">Su hoja de ruta actual no posee algún viaje registrado y/o su recorrido es cero ¿Qué opción prefiere?</p>
+                <p class="mb-0">La hoja de ruta no tiene viajes registrados.</p>
             </div>
             <div class="modal-footer">
-                <a href="{% url 'eliminar_bitacora' hoja.id %}" class="btn btn-danger">Eliminar hoja de ruta</a>
                 <a href="{% url 'agregar_viaje' hoja.id %}" class="btn btn-primary">Requiero añadir un viaje</a>
+                <a href="{% url 'eliminar_bitacora' hoja.id %}" class="btn btn-danger">Eliminar hoja de ruta</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% if request.GET.viaje_sin_kilometros %}
+<div class="modal fade" id="modalViajeSinKilometros" tabindex="-1" aria-labelledby="modalViajeSinKilometrosLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalViajeSinKilometrosLabel">Viaje sin recorrido</h5>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Existe un viaje en la hoja de ruta que no tiene kilometros recorridos</p>
+            </div>
+            <div class="modal-footer">
+                <a href="{% url 'modificar_viaje' request.GET.viaje_sin_kilometros %}" class="btn btn-primary">Editar viaje</a>
             </div>
         </div>
     </div>
@@ -290,10 +305,24 @@
 {% block extra_js %}
 <script src="{% static 'js/validar_km_cierre.js' %}"></script>
 {% if puede_gestionar and hoja.abierta %}
-{% if request.GET.confirmar_hoja_sin_recorrido %}
+{% if request.GET.hoja_sin_viajes %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     bootstrap.Modal.getOrCreateInstance(document.getElementById('modalHojaSinRecorrido')).show();
+});
+</script>
+{% endif %}
+{% if request.GET.viaje_sin_kilometros %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalViajeSinKilometros')).show();
+});
+</script>
+{% endif %}
+{% if request.GET.reingresar_km_cierre %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalCerrarHoja')).show();
 });
 </script>
 {% endif %}
