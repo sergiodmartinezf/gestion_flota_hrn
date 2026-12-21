@@ -244,11 +244,8 @@ def panel_control(request):
 
     ejec_prev = total_preventivo
     ejec_corr = total_correctivo
-    # Usar la ejecución acumulada en los presupuestos, que incluye los gastos
-    # recalculados de mantenimiento, combustible, arriendos y órdenes de compra.
-    total_ejecutado_real = presupuestos_todos.aggregate(
-        total=Sum('monto_ejecutado')
-    )['total'] or 0
+    # El KPI refleja el gasto real en mantenimientos preventivos y correctivos.
+    total_ejecutado_real = ejec_prev + ejec_corr
     porcentaje_gasto = (total_ejecutado_real / total_asignado * 100) if total_asignado > 0 else 0
     porcentaje_barra = min(max(porcentaje_gasto, 0), 100)
 
