@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
@@ -29,7 +29,7 @@ def dashboard(request):
         vehiculo__tipo_propiedad='Propio',
         fecha_ingreso__month=mes_actual,
         fecha_ingreso__year=anio_actual
-    )
+    ).exclude(Q(estado__iexact='Cancelado') | Q(estado__iexact='Anulado'))
     costo_mantenimientos_mes = mantenimientos_mes.aggregate(
         total=Sum('costo_total_real')
     )['total'] or Decimal('0')
@@ -43,10 +43,49 @@ def dashboard(request):
         total=Sum('costo_total')
     )['total'] or Decimal('0')
 
-    costo_mensual_total = costo_mantenimientos_mes + costo_combustible_mes
-
-    hoy = timezone.now().date()
     inicio_mes = date(anio_actual, mes_actual, 1)
+    hoy = timezone.localdate()
+    dias_mes = (hoy - inicio_mes).days + 1
+    dias_grafico = [inicio_mes + timedelta(days=i) for i in range(dias_mes)]
+    mantenimientos_por_dia = {
+        fecha: Decimal(monto or 0)
+        for fecha, monto in mantenimientos_mes.values('fecha_ingreso').annotate(total=Sum('costo_total_real')).values_list('fecha_ingreso', 'total')
+    }
+    combustibles_por_dia = {
+        fecha: Decimal(monto or 0)
+        for fecha, monto in cargas_mes.values('fecha').annotate(total=Sum('costo_total')).values_list('fecha', 'total')
+    }
+
+    costos_arriendo_por_dia = {fecha: Decimal('0') for fecha in dias_grafico}
+    arriendos_mes = Arriendo.objects.filter(
+        fecha_inicio__lte=hoy,
+    ).filter(Q(fecha_fin__isnull=True) | Q(fecha_fin__gte=inicio_mes))
+    for arriendo in arriendos_mes:
+        inicio = max(arriendo.fecha_inicio, inicio_mes)
+        fin = min(arriendo.fecha_fin or hoy, hoy)
+        fecha = inicio
+        while fecha <= fin:
+            if fecha in costos_arriendo_por_dia:
+                costos_arriendo_por_dia[fecha] += Decimal(arriendo.costo_diario or 0)
+            fecha += timedelta(days=1)
+
+    acumulado_combustible = Decimal('0')
+    acumulado_arriendo = Decimal('0')
+    acumulado_mantenimiento = Decimal('0')
+    etiquetas_costos = []
+    combustible_acumulado = []
+    arriendo_acumulado = []
+    mantenimiento_acumulado = []
+    for fecha in dias_grafico:
+        acumulado_combustible += combustibles_por_dia.get(fecha, Decimal('0'))
+        acumulado_arriendo += costos_arriendo_por_dia[fecha]
+        acumulado_mantenimiento += mantenimientos_por_dia.get(fecha, Decimal('0'))
+        etiquetas_costos.append(fecha.strftime('%d/%m'))
+        combustible_acumulado.append(float(acumulado_combustible))
+        arriendo_acumulado.append(float(acumulado_arriendo))
+        mantenimiento_acumulado.append(float(acumulado_mantenimiento))
+
+    costo_mensual_total = acumulado_mantenimiento + acumulado_combustible + acumulado_arriendo
 
     vehiculos = flota_propia
     vehiculos_con_disponibilidad = []
@@ -126,6 +165,12 @@ def dashboard(request):
         'vehiculos_disponibles': vehiculos_disponibles,
         'vehiculos_mantenimiento': vehiculos_mantenimiento,
         'costo_mensual_total': costo_mensual_total,
+        'costos_grafico': {
+            'etiquetas': etiquetas_costos,
+            'combustible': combustible_acumulado,
+            'arriendo': arriendo_acumulado,
+            'mantenimiento': mantenimiento_acumulado,
+        },
         'vehiculos_con_disponibilidad': vehiculos_con_disponibilidad,
         'proximos_mantenimientos': proximos_mantenimientos,
         'alertas_activas': alertas_activas,
