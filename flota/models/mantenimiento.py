@@ -50,7 +50,7 @@ class Mantenimiento(models.Model):
     
     # Relaciones
     vehiculo = models.ForeignKey(Vehiculo, on_delete=models.PROTECT, related_name='mantenimientos')
-    orden_trabajo = models.ForeignKey(OrdenTrabajo, on_delete=models.SET_NULL, null=True, blank=True, related_name='mantenimientos')
+    orden_trabajo = models.ForeignKey(OrdenTrabajo, on_delete=models.PROTECT, null=True, blank=True, related_name='mantenimientos')
     proveedor = models.ForeignKey(Proveedor, on_delete=models.PROTECT, related_name='mantenimientos')
     
     cuenta_presupuestaria = models.ForeignKey(CuentaPresupuestaria, on_delete=models.SET_NULL, null=True, blank=True)

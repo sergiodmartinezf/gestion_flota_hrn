@@ -105,7 +105,7 @@
                                             {{ mantenimiento.get_estado_display }}
                                         </span>
                                     </td>
-                                    <td>${{ mantenimiento.costo_total_real|floatformat:2 }}</td>
+                                    <td>${{ mantenimiento.costo_total_real|floatformat:0 }}</td>
                                     <td>
                                         <a href="{% url 'detalle_mantenimiento' mantenimiento.id %}?origen=orden_trabajo" class="btn btn-sm btn-outline-primary" title="Ver mantenimiento">
                                             <i class="bi bi-eye"></i>

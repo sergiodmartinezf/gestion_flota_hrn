@@ -155,8 +155,7 @@ class OrdenTrabajoForm(forms.ModelForm):
         if self.instance.pk and self.instance.fecha_solicitud:
             self.fields['fecha_solicitud'].widget.attrs['value'] = self.instance.fecha_solicitud.strftime('%Y-%m-%d')
         
-        # Filtrar proveedores que son talleres
-        self.fields['proveedor'].queryset = Proveedor.objects.filter(es_taller=True, activo=True).order_by('nombre_fantasia')
-        
-        # Filtrar proveedores que son talleres
-        self.fields['proveedor'].queryset = Proveedor.objects.filter(es_taller=True, activo=True).order_by('nombre_fantasia')
+        proveedores = Q(es_taller=True, activo=True)
+        if self.instance.pk:
+            proveedores |= Q(pk=self.instance.proveedor_id)
+        self.fields['proveedor'].queryset = Proveedor.objects.filter(proveedores).order_by('nombre_fantasia')

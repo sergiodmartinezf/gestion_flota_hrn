@@ -29,7 +29,7 @@ class OrdenCompra(models.Model):
     vehiculo = models.ForeignKey('Vehiculo', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Vehículo Asociado", help_text="Vehículo identificado en la importación")
     cuenta_presupuestaria = models.ForeignKey(CuentaPresupuestaria, on_delete=models.PROTECT, related_name='ordenes_compra', null=True, blank=True)
     presupuesto = models.ForeignKey('Presupuesto', on_delete=models.PROTECT, related_name='ordenes_compra', null=True, blank=True, verbose_name="Presupuesto asociado")
-    orden_trabajo = models.ForeignKey('OrdenTrabajo', on_delete=models.SET_NULL, null=True, blank=True, related_name='ordenes_compra', verbose_name="Orden de Trabajo asociada", help_text="Orden de trabajo que originó esta orden de compra")
+    orden_trabajo = models.ForeignKey('OrdenTrabajo', on_delete=models.PROTECT, null=True, blank=True, related_name='ordenes_compra', verbose_name="Orden de Trabajo asociada", help_text="Orden de trabajo que originó esta orden de compra")
     
     TIPO_ADQUISICION = [
         ('Convenio Marco', 'Convenio Marco'),

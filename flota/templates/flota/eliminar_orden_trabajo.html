@@ -16,6 +16,10 @@
                         <p class="text-muted">Esta acción no se puede deshacer.</p>
                     </div>
                     
+                    {% if tiene_asociados %}
+                    <div class="alert alert-danger">No se puede eliminar esta OT porque tiene órdenes de compra o mantenimientos asociados.</div>
+                    <a href="{% url 'detalle_orden_trabajo' orden.id %}" class="btn btn-secondary">Volver al detalle</a>
+                    {% else %}
                     <form method="post">
                         {% csrf_token %}
                         <div class="d-grid gap-2 d-md-flex justify-content-md-center">
@@ -27,6 +31,7 @@
                             </a>
                         </div>
                     </form>
+                    {% endif %}
                 </div>
             </div>
         </div>

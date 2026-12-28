@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.http import JsonResponse
 from django.db import transaction
 from django.core.exceptions import ValidationError
+from django.db.models.deletion import ProtectedError
 from datetime import datetime, date
 import re
 from ..models import OrdenCompra, OrdenTrabajo, Proveedor, Vehiculo, Mantenimiento, CuentaPresupuestaria
@@ -373,13 +374,20 @@ def modificar_orden_trabajo(request, id):
 @user_passes_test(es_administrador)
 def eliminar_orden_trabajo(request, id):
     orden = get_object_or_404(OrdenTrabajo, id=id)
+    tiene_asociados = orden.tiene_registros_asociados()
     if request.method == 'POST':
         nro_ot = orden.nro_ot
-        orden.delete()
+        try:
+            orden.delete()
+        except ProtectedError:
+            messages.error(request, 'No se puede eliminar la OT porque tiene OC o mantenimientos asociados.')
+            return redirect('detalle_orden_trabajo', id=id)
         messages.success(request, f'Orden de Trabajo {nro_ot} eliminada exitosamente.')
         return redirect('listar_ordenes_trabajo')
     
-    return render(request, 'flota/eliminar_orden_trabajo.html', {'orden': orden})
+    return render(request, 'flota/eliminar_orden_trabajo.html', {
+        'orden': orden, 'tiene_asociados': tiene_asociados,
+    })
 
 
 # API: Obtener datos de una orden de trabajo (para auto-completar formulario de OC)
