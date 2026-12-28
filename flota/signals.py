@@ -89,7 +89,7 @@ def recalcular_monto_ejecutado(presupuesto):
     ocs = OrdenCompra.objects.filter(
         cuenta_presupuestaria=cuenta,
         fecha_emision__year=anio
-    ).exclude(estado='Anulada')
+    ).exclude(estado__iexact='ANULADA')
     
     if ids_oc_contabilizadas:
         ocs = ocs.exclude(id__in=ids_oc_contabilizadas)
@@ -100,26 +100,31 @@ def recalcular_monto_ejecutado(presupuesto):
     presupuesto.save(update_fields=['monto_ejecutado', 'activo'])
 
 
+@receiver(pre_save, sender=OrdenCompra)
+def guardar_presupuesto_anterior_orden_compra(sender, instance, **kwargs):
+    instance._presupuesto_anterior = None
+    if instance.pk:
+        previo = OrdenCompra.objects.filter(pk=instance.pk).values_list(
+            'cuenta_presupuestaria_id', 'fecha_emision'
+        ).first()
+        if previo and previo[0] and previo[1]:
+            instance._presupuesto_anterior = (previo[0], previo[1].year)
+
+
 @receiver(post_save, sender=OrdenCompra)
 @receiver(post_delete, sender=OrdenCompra)
 def actualizar_presupuesto_orden_compra(sender, instance, **kwargs):
-    """
-    Cuando se guarda/borra una OC, recalcular el presupuesto asociado. Las OCs representan compromisos presupuestarios.
-    """
-    if not instance.cuenta_presupuestaria:
-        return
-    
-    anio = instance.fecha_emision.year
-    
-    # Buscar presupuestos afectados
-    presupuestos = Presupuesto.objects.filter(
-        cuenta=instance.cuenta_presupuestaria,
-        anio=anio,
-        activo=True
-    )
-    
-    for p in presupuestos:
-        recalcular_monto_ejecutado(p)
+    afectados = set()
+    anterior = getattr(instance, '_presupuesto_anterior', None)
+    if anterior:
+        afectados.add(anterior)
+    if instance.cuenta_presupuestaria_id and instance.fecha_emision:
+        afectados.add((instance.cuenta_presupuestaria_id, instance.fecha_emision.year))
+    for cuenta_id, anio in afectados:
+        for presupuesto in Presupuesto.objects.filter(cuenta_id=cuenta_id, anio=anio):
+            recalcular_monto_ejecutado(presupuesto)
+
+
 @receiver(pre_save, sender=Arriendo)
 def guardar_presupuesto_anterior_arriendo(sender, instance, **kwargs):
     """Conserva la cuenta y año previos para recalcular si cambian."""

@@ -1,6 +1,7 @@
 from django.db import models
 from django.core.validators import MinValueValidator
 from django.core.exceptions import ValidationError
+from ..services.presupuesto import formatear_monto
 
 from .proveedor import Proveedor, CuentaPresupuestaria
 from .presupuesto import Presupuesto
@@ -56,14 +57,13 @@ class OrdenCompra(models.Model):
         is_new = self.pk is None
 
         # Si es nueva OC o se cambió el monto/estado, validar presupuesto
-        if self.cuenta_presupuestaria and self.monto_total > 0 and self.estado != 'Anulada':
+        if self.cuenta_presupuestaria and self.monto_total > 0 and self.estado.upper() != 'ANULADA':
             anio = self.fecha_emision.year
 
             # Buscar presupuesto por cuenta y año (ya no por vehículo)
             presupuesto = Presupuesto.objects.filter(
                 cuenta=self.cuenta_presupuestaria,
                 anio=anio,
-                activo=True
             ).first()
 
             # Si es nueva OC, validar presupuesto disponible
@@ -71,22 +71,25 @@ class OrdenCompra(models.Model):
                 if not presupuesto.tiene_saldo_suficiente(self.monto_total):
                     raise ValueError(
                         f"Presupuesto insuficiente para generar OC. "
-                        f"Disponible: ${presupuesto.disponible:.0f}, "
-                        f"Requerido: ${self.monto_total:.0f}"
+                        f"Disponible: ${formatear_monto(presupuesto.disponible)}. "
+                        f"Requerido: ${formatear_monto(self.monto_total)}"
                     )
             # Si se está modificando y cambió el monto, validar disponibilidad
             elif not is_new and presupuesto:
                 try:
                     oc_anterior = OrdenCompra.objects.get(pk=self.pk)
-                    monto_anterior = oc_anterior.monto_total if oc_anterior.estado != 'Anulada' else 0
+                    mismo_presupuesto = (oc_anterior.cuenta_presupuestaria_id == self.cuenta_presupuestaria_id
+                                         and oc_anterior.fecha_emision.year == anio)
+                    monto_anterior = (oc_anterior.monto_total if mismo_presupuesto
+                                      and oc_anterior.estado.upper() != 'ANULADA' else 0)
                     diferencia = self.monto_total - monto_anterior
 
-                    if diferencia > 0 and self.estado != 'Anulada':
+                    if diferencia > 0:
                         if not presupuesto.tiene_saldo_suficiente(diferencia):
                             raise ValueError(
                                 f"Presupuesto insuficiente para aumentar OC. "
-                                f"Disponible: ${presupuesto.disponible:.0f}, "
-                                f"Incremento requerido: ${diferencia:.0f}"
+                                f"Disponible: ${formatear_monto(presupuesto.disponible)}. "
+                                f"Incremento requerido: ${formatear_monto(diferencia)}"
                             )
                 except OrdenCompra.DoesNotExist:
                     pass

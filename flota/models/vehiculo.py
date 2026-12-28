@@ -126,13 +126,11 @@ class Vehiculo(models.Model):
         from .operativa import HojaRuta
 
         qs = cls.objetos_operativos()
-        ids_en_hoja_abierta = set(
-            HojaRuta.objects.filter(abierta=True).values_list('vehiculo_id', flat=True)
-        )
+        ids_en_hoja_abierta = HojaRuta.objects.filter(abierta=True).values_list('vehiculo_id', flat=True)
+        adicionales = cls.objects.filter(pk__in=ids_en_hoja_abierta)
         if incluir_pk:
-            ids_en_hoja_abierta.add(incluir_pk)
-        if ids_en_hoja_abierta:
-            qs = (qs | cls.objects.filter(pk__in=ids_en_hoja_abierta)).distinct()
+            adicionales = adicionales | cls.objects.filter(pk=incluir_pk)
+        qs = (qs | adicionales).distinct()
         return qs.order_by('patente')
 
     def save(self, *args, **kwargs):
