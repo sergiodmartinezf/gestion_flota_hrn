@@ -4,6 +4,9 @@ Validación y consulta de presupuesto (fuente única para forms, API, señales y
 
 from decimal import Decimal
 
+def formatear_monto(monto):
+    return f'{monto:,.0f}'.replace(',', '.')
+
 
 def obtener_presupuesto_activo(cuenta, anio):
     from ..models import Presupuesto
@@ -35,8 +38,8 @@ def validar_presupuesto_disponible(cuenta, anio, monto_requerido=0):
         return (
             False,
             (
-                f"Presupuesto insuficiente. Disponible: ${presupuesto.disponible:.0f}, "
-                f"Requerido: ${monto:.0f}"
+                f"Presupuesto insuficiente. Disponible: ${formatear_monto(presupuesto.disponible)}. "
+                f"Requerido: ${formatear_monto(monto)}"
             ),
             presupuesto,
         )
@@ -45,4 +48,4 @@ def validar_presupuesto_disponible(cuenta, anio, monto_requerido=0):
 
 
 def mensaje_presupuesto_disponible(presupuesto):
-    return f"Presupuesto disponible: ${presupuesto.disponible:.0f}"
+    return f"Presupuesto disponible: ${formatear_monto(presupuesto.disponible)}"

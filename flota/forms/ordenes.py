@@ -4,13 +4,14 @@ from django.forms import formset_factory, inlineformset_factory
 from datetime import datetime
 from django.utils import timezone
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from ..models import (
     Usuario, Vehiculo, Proveedor, OrdenCompra, OrdenTrabajo,
     Presupuesto, Arriendo, HojaRuta, Viaje, PacienteTraslado, CargaCombustible,
     Mantenimiento, FallaReportada, CuentaPresupuestaria, TIPOS_SERVICIO,
 )
 from ..constants import cuenta_valida_para_mantenimiento
-from ..services.presupuesto import validar_presupuesto_disponible
+from ..services.presupuesto import validar_presupuesto_disponible, formatear_monto
 from ..validators import validar_rut_chileno, normalizar_rut
 
 class OrdenCompraForm(forms.ModelForm):
@@ -54,6 +55,13 @@ class OrdenCompraForm(forms.ModelForm):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+        self.fields['cuenta_presupuestaria'].required = True
+        self.fields['cuenta_presupuestaria'].help_text = 'Seleccione la cuenta del presupuesto del año de emisión.'
+        disponibles = Q(ordenes_compra__isnull=True)
+        if self.instance.pk:
+            disponibles |= Q(ordenes_compra__pk=self.instance.pk)
+        self.fields['orden_trabajo'].queryset = OrdenTrabajo.objects.filter(disponibles).distinct().order_by('nro_ot')
         
         # Formatear fecha
         if self.instance.pk and self.instance.fecha_emision:
@@ -77,6 +85,34 @@ class OrdenCompraForm(forms.ModelForm):
         estado = self.cleaned_data.get('estado')
         from ..models import normalizar_estado_oc
         return normalizar_estado_oc(estado)
+
+    def clean(self):
+        datos = super().clean()
+        cuenta = datos.get('cuenta_presupuestaria')
+        fecha = datos.get('fecha_emision')
+        monto = datos.get('monto_total')
+        if not cuenta or not fecha:
+            return datos
+
+        presupuesto = Presupuesto.objects.filter(cuenta=cuenta, anio=fecha.year).first()
+        if not presupuesto or (not presupuesto.activo and presupuesto.disponible > 0):
+            self.add_error('cuenta_presupuestaria', f'No hay presupuesto activo para esta cuenta en {fecha.year}.')
+            return datos
+
+        if monto is not None and datos.get('estado') != 'ANULADA':
+            anterior = 0
+            if self.instance.pk:
+                oc = OrdenCompra.objects.filter(pk=self.instance.pk).values(
+                    'cuenta_presupuestaria_id', 'fecha_emision', 'estado', 'monto_total'
+                ).first()
+                if (oc and oc['cuenta_presupuestaria_id'] == cuenta.pk
+                        and oc['fecha_emision'].year == fecha.year
+                        and oc['estado'].upper() != 'ANULADA'):
+                    anterior = oc['monto_total']
+            requerido = monto - anterior
+            if requerido > 0 and requerido > presupuesto.disponible:
+                self.add_error('monto_total', f'Presupuesto insuficiente. Disponible: ${formatear_monto(presupuesto.disponible)}. Requerido: ${formatear_monto(requerido)}.')
+        return datos
 
     def save(self, commit=True):
         orden = super().save(commit=False)

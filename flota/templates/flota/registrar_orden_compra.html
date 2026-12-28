@@ -124,11 +124,11 @@
                         
                         <div class="mb-3">
                             <label for="{{ form.cuenta_presupuestaria.id_for_label }}" class="form-label">
-                                Cuenta Presupuestaria
+                                Cuenta Presupuestaria *
                             </label>
                             {{ form.cuenta_presupuestaria }}
                             <small class="form-text text-muted">
-                                Necesaria para validar y consumir presupuesto.
+                                Obligatoria para validar el presupuesto del año de emisión.
                             </small>
                             {% if form.cuenta_presupuestaria.errors %}
                                 <div class="text-danger small">{{ form.cuenta_presupuestaria.errors }}</div>

@@ -4,6 +4,8 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.utils import timezone
 from django.http import JsonResponse
+from django.db import transaction
+from django.core.exceptions import ValidationError
 from datetime import datetime, date
 import re
 from ..models import OrdenCompra, OrdenTrabajo, Proveedor, Vehiculo, Mantenimiento, CuentaPresupuestaria
@@ -153,25 +155,26 @@ def registrar_orden_compra(request):
     if request.method == 'POST':
         form = OrdenCompraForm(request.POST, request.FILES)
         if form.is_valid():
-            orden_compra = form.save()
-            messages.success(request, f'Orden de Compra {orden_compra.nro_oc} registrada exitosamente.')
-            return redirect('listar_ordenes_compra')
-        else:
-            for field, errors in form.errors.items():
-                for error in errors:
-                    messages.error(request, f"{field}: {error}")
+            try:
+                with transaction.atomic():
+                    orden_compra = form.save()
+            except (ValueError, ValidationError) as error:
+                form.add_error(None, str(error))
+            else:
+                messages.success(request, f'Orden de Compra {orden_compra.nro_oc} registrada exitosamente.')
+                return redirect('listar_ordenes_compra')
     else:
         ot_id = request.GET.get('ot')
         initial = {}
         if ot_id:
             try:
-                ot = OrdenTrabajo.objects.get(pk=ot_id)
+                ot = OrdenTrabajo.objects.get(pk=ot_id, ordenes_compra__isnull=True)
                 initial = {
                     'orden_trabajo': ot,
                     'vehiculo': ot.vehiculo,
                     'proveedor': ot.proveedor,
                 }
-            except OrdenTrabajo.DoesNotExist:
+            except (OrdenTrabajo.DoesNotExist, ValueError):
                 pass
         form = OrdenCompraForm(initial=initial)
     
