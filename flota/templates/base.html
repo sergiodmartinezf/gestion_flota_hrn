@@ -149,7 +149,7 @@
     </div>
     <script src="{% static 'js/sesion_inactiva.js' %}"></script>
     {% endif %}
-    {% if hoja_ruta_abierta %}
+    {% if user.rol == 'Conductor' and hoja_ruta_abierta %}
     <div class="modal fade" id="modalHojaRutaNavegacion" tabindex="-1" aria-labelledby="modalHojaRutaNavegacionLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
