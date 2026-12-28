@@ -18,7 +18,7 @@ class RegistroOrdenCompraTests(TestCase):
                                                proveedor=self.proveedor, vehiculo=self.vehiculo)
         self.datos = {
             'nro_oc': 'OC-1', 'fecha_emision': '2026-01-02', 'proveedor': self.proveedor.pk,
-            'monto_neto': 800, 'impuesto': 0, 'monto_total': 800, 'estado': 'EMITIDA',
+            'monto_neto': 672, 'impuesto': 128, 'monto_total': 800, 'estado': 'EMITIDA',
             'tipo_adquisicion': 'Convenio Marco', 'cuenta_presupuestaria': self.cuenta.pk,
             'orden_trabajo': self.ot.pk,
         }
@@ -32,7 +32,7 @@ class RegistroOrdenCompraTests(TestCase):
         self.assertIn('cuenta_presupuestaria', form.errors)
 
     def test_saldo_insuficiente_se_muestra_en_formulario(self):
-        form = OrdenCompraForm({**self.datos, 'monto_total': 1001})
+        form = OrdenCompraForm({**self.datos, 'monto_neto': 841, 'impuesto': 160, 'monto_total': 1001})
         self.assertFalse(form.is_valid())
         self.assertIn('Presupuesto insuficiente', str(form.errors['monto_total']))
         self.assertIn('$1.001', str(form.errors['monto_total']))
@@ -59,3 +59,12 @@ class RegistroOrdenCompraTests(TestCase):
         oc.save()
         self.presupuesto.refresh_from_db()
         self.assertEqual(self.presupuesto.monto_ejecutado, 0)
+
+    def test_iva_fijo_y_redondeo_desde_total(self):
+        invalido = OrdenCompraForm({**self.datos, 'impuesto': 0})
+        self.assertFalse(invalido.is_valid())
+        self.assertIn('__all__', invalido.errors)
+        desde_neto = OrdenCompraForm({**self.datos, 'monto_neto': 100, 'impuesto': 19, 'monto_total': 119})
+        self.assertTrue(desde_neto.is_valid(), desde_neto.errors)
+        desde_total = OrdenCompraForm({**self.datos, 'monto_neto': 3, 'impuesto': 0, 'monto_total': 3})
+        self.assertTrue(desde_total.is_valid(), desde_total.errors)
