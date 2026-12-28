@@ -193,15 +193,9 @@
         </a>
         {% endif %}
         {% else %}
-        {% if hoja.abierta and puede_gestionar %}
-        <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#modalHojaAbierta">
-            <i class="bi bi-list"></i> Volver a Lista
-        </button>
-        {% else %}
         <a href="{% url 'listar_bitacoras' %}?{{ request.GET.urlencode }}" class="btn btn-secondary">
             <i class="bi bi-list"></i> Volver a Lista
         </a>
-        {% endif %}
         {% endif %}
         
         {% if puede_gestionar %}
@@ -255,6 +249,7 @@
     </div>
 </div>
 {% endif %}
+{% if user.rol == 'Conductor' %}
 <div class="modal fade" id="modalHojaAbierta" tabindex="-1" aria-labelledby="modalHojaAbiertaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -272,6 +267,7 @@
         </div>
     </div>
 </div>
+{% endif %}
 
 <div class="modal fade" id="modalCerrarHoja" tabindex="-1" aria-labelledby="modalCerrarHojaLabel" aria-hidden="true">
     <div class="modal-dialog">
@@ -326,6 +322,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 {% endif %}
+{% if user.rol == 'Conductor' %}
 <script>
 document.getElementById('btnCerrarDesdeAviso').addEventListener('click', function () {
     const aviso = bootstrap.Modal.getInstance(document.getElementById('modalHojaAbierta'));
@@ -336,6 +333,7 @@ document.getElementById('btnCerrarDesdeAviso').addEventListener('click', functio
     });
 });
 </script>
+{% endif %}
 {% endif %}
 {% endblock %}
 
