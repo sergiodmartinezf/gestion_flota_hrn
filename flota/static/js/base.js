@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', function() {
-    const alerts = document.querySelectorAll('.alert:not(.alert-permanent)');
+    const alerts = document.querySelectorAll('.alert:not(.alert-permanent):not(.alert-danger):not(.alert-warning)');
     
     // Notificaciones
     alerts.forEach(alert => {
