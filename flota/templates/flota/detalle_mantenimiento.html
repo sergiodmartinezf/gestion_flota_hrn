@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load moneda_clp %}
 {% block content %}
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -39,10 +40,10 @@
             <div class="card shadow-sm">
                 <div class="card-header"><strong>Costos</strong></div>
                 <div class="card-body">
-                    <p>Mano de obra: ${{ mantenimiento.costo_mano_obra|floatformat:0 }}</p>
-                    <p>Repuestos: ${{ mantenimiento.costo_repuestos|floatformat:0 }}</p>
-                    <p>Materiales: ${{ mantenimiento.costo_materiales|floatformat:0 }}</p>
-                    <hr><p class="mb-0"><strong>Total real: ${{ mantenimiento.costo_total_real|floatformat:0 }}</strong></p>
+                    <p>Mano de obra: ${{ mantenimiento.costo_mano_obra|clp }}</p>
+                    <p>Repuestos: ${{ mantenimiento.costo_repuestos|clp }}</p>
+                    <p>Materiales: ${{ mantenimiento.costo_materiales|clp }}</p>
+                    <hr><p class="mb-0"><strong>Total real: ${{ mantenimiento.costo_total_real|clp }}</strong></p>
                 </div>
             </div>
         </div>
