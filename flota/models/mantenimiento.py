@@ -1,4 +1,5 @@
-from django.db import models
+from django.db import models, transaction
+from django.db.models import Q
 from django.core.validators import MinValueValidator
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -105,6 +106,7 @@ class Mantenimiento(models.Model):
             activo=True
         ).first()
 
+    @transaction.atomic
     def ejecutar_cierre_presupuestario(self):
         """
         Único punto de ejecución presupuestaria por mantenimiento. Valida: OC asociada, estado Finalizado, costos reales > 0, cuenta presupuestaria, presupuesto existe y con saldo.
@@ -116,26 +118,36 @@ class Mantenimiento(models.Model):
                 "No se puede ejecutar presupuesto: el mantenimiento debe tener Orden de Compra asociada."
             )
         if (self.costo_total_real or 0) <= 0:
-            return
+            raise ValueError('El mantenimiento debe tener costos reales para finalizar.')
         # Validar que tenga cuenta presupuestaria
         if not self.cuenta_presupuestaria:
             raise ValueError(
                 "El mantenimiento no tiene una cuenta presupuestaria asignada. "
                 "No se puede ejecutar el cierre presupuestario."
             )
-        presupuesto = self._obtener_presupuesto_para_cierre()
+        actual = (self.cuenta_presupuestaria_id, self.fecha_ingreso.year)
+        anterior = None
+        if self.pk:
+            registro = Mantenimiento.objects.filter(pk=self.pk).values_list(
+                'cuenta_presupuestaria_id', 'fecha_ingreso'
+            ).first()
+            if registro and registro[0]:
+                anterior = (registro[0], registro[1].year)
+        filtro = Q(cuenta_id=actual[0], anio=actual[1])
+        if anterior:
+            filtro |= Q(cuenta_id=anterior[0], anio=anterior[1])
+        presupuestos = list(Presupuesto.objects.select_for_update().filter(filtro).order_by('pk'))
+        presupuesto = next((p for p in presupuestos if (p.cuenta_id, p.anio) == actual), None)
         if not presupuesto:
             raise ValueError(
                 f"No hay presupuesto asignado para la cuenta {self.cuenta_presupuestaria.codigo} "
                 f"en el año {self.fecha_ingreso.year}."
             )
-        if not presupuesto.tiene_saldo_suficiente(self.costo_total_real):
-            raise ValueError(
-                f"Presupuesto insuficiente. Disponible: ${presupuesto.disponible:.0f}, "
-                f"Requerido: ${self.costo_total_real:.0f}"
-            )
-        from flota.signals import recalcular_monto_ejecutado
-        recalcular_monto_ejecutado(presupuesto)
+        from flota.signals import validar_presupuesto_mantenimiento, recalcular_monto_ejecutado
+        validar_presupuesto_mantenimiento(self, presupuesto)
+        self.save()
+        for presupuesto_afectado in presupuestos:
+            recalcular_monto_ejecutado(presupuesto_afectado)
 
     def save(self, *args, **kwargs):
         # Normalizar costos: nunca NULL
@@ -172,14 +184,18 @@ class Mantenimiento(models.Model):
 
     @property
     def trazabilidad_presupuesto(self):
-        if self.orden_trabajo and self.orden_trabajo.orden_compra:
-            oc = self.orden_trabajo.orden_compra
-            return {
-                'presupuesto': oc.presupuesto,
-                'cuenta_sigfe': oc.cuenta_presupuestaria,
-                'folio_sigfe': oc.folio_sigfe,
-                'nro_oc': oc.nro_oc,
-                'nro_ot': self.orden_trabajo.nro_ot
-            }
-        return None
+        oc = self.orden_compra if self.orden_compra_id else None
+        cuenta = self.cuenta_presupuestaria or (oc.cuenta_presupuestaria if oc else None)
+        if not self.orden_trabajo_id and not oc and not cuenta:
+            return None
+        presupuesto = None
+        if cuenta and self.fecha_ingreso:
+            presupuesto = Presupuesto.objects.filter(cuenta=cuenta, anio=self.fecha_ingreso.year).first()
+        return {
+            'presupuesto': presupuesto,
+            'cuenta_sigfe': cuenta,
+            'folio_sigfe': oc.folio_sigfe if oc else '',
+            'nro_oc': oc.nro_oc if oc else '',
+            'nro_ot': self.orden_trabajo.nro_ot if self.orden_trabajo_id else '',
+        }
 

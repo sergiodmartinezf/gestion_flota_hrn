@@ -3,7 +3,6 @@ from django.dispatch import receiver
 from django.db.models import Sum, Q
 from decimal import Decimal
 from .models import Mantenimiento, Presupuesto, CargaCombustible, Arriendo, OrdenCompra
-from .services.presupuesto import validar_presupuesto_disponible
 
 @receiver(pre_save, sender=Mantenimiento)
 def validar_cierre_administrativo_mantenimiento(sender, instance, **kwargs):
@@ -21,15 +20,7 @@ def validar_cierre_administrativo_mantenimiento(sender, instance, **kwargs):
         raise ValueError(
             "No se puede cerrar un mantenimiento sin costos reales."
         )
-    if not instance.cuenta_presupuestaria or not instance.vehiculo:
-        return
-    ok, mensaje, presupuesto = validar_presupuesto_disponible(
-        instance.cuenta_presupuestaria,
-        instance.fecha_ingreso.year,
-        instance.costo_total_real,
-    )
-    if not ok:
-        raise ValueError(mensaje)
+    validar_presupuesto_mantenimiento(instance)
 
 @receiver(post_delete, sender=Mantenimiento)
 def actualizar_presupuesto_al_borrar_mantenimiento(sender, instance, **kwargs):
@@ -47,20 +38,21 @@ def actualizar_presupuesto_al_borrar_mantenimiento(sender, instance, **kwargs):
     for p in presupuestos:
         recalcular_monto_ejecutado(p)
 
-def recalcular_monto_ejecutado(presupuesto):
-    """
-    Recalcula el total gastado para un presupuesto específico sumando Mantenimientos, Combustible y Arriendos asociados.
-    """
+def calcular_monto_ejecutado(presupuesto, mantenimiento_pendiente=None):
+    """Calcula la ejecución incluyendo, si se indica, el cierre aún no guardado."""
     anio = presupuesto.anio
     cuenta = presupuesto.cuenta
     total = Decimal(0)
 
     # 1. Mantenimientos finalizados
-    total += Mantenimiento.objects.filter(
+    mantenimientos = Mantenimiento.objects.filter(
         cuenta_presupuestaria=cuenta,
         fecha_ingreso__year=anio,
         estado='Finalizado'
-    ).aggregate(total=Sum('costo_total_real'))['total'] or Decimal(0)
+    )
+    if mantenimiento_pendiente and mantenimiento_pendiente.pk:
+        mantenimientos = mantenimientos.exclude(pk=mantenimiento_pendiente.pk)
+    total += mantenimientos.aggregate(total=Sum('costo_total_real'))['total'] or Decimal(0)
     
     # 2. Combustible
     total += CargaCombustible.objects.filter(
@@ -77,14 +69,15 @@ def recalcular_monto_ejecutado(presupuesto):
     ).aggregate(total=Sum('costo_total'))['total'] or Decimal(0)
     
     # 4. Órdenes de compra no anuladas (que no estén ya en mantenimientos)
-    ids_oc_contabilizadas = set(
-        Mantenimiento.objects.filter(
-            estado='Finalizado',
-            cuenta_presupuestaria=cuenta,
-            fecha_ingreso__year=anio,
-            orden_compra_id__isnull=False
-        ).values_list('orden_compra_id', flat=True)
-    )
+    ids_oc_contabilizadas = set(mantenimientos.filter(
+        orden_compra_id__isnull=False
+    ).values_list('orden_compra_id', flat=True))
+    if (mantenimiento_pendiente and mantenimiento_pendiente.estado == 'Finalizado'
+            and mantenimiento_pendiente.cuenta_presupuestaria_id == cuenta.pk
+            and mantenimiento_pendiente.fecha_ingreso.year == anio):
+        total += mantenimiento_pendiente.costo_total_real or 0
+        if mantenimiento_pendiente.orden_compra_id:
+            ids_oc_contabilizadas.add(mantenimiento_pendiente.orden_compra_id)
     
     ocs = OrdenCompra.objects.filter(
         cuenta_presupuestaria=cuenta,
@@ -96,7 +89,39 @@ def recalcular_monto_ejecutado(presupuesto):
     
     total += ocs.aggregate(total=Sum('monto_total'))['total'] or Decimal(0)
     
-    presupuesto.monto_ejecutado = total
+    return total
+
+
+def validar_presupuesto_mantenimiento(mantenimiento, presupuesto=None):
+    if not mantenimiento.cuenta_presupuestaria_id:
+        raise ValueError('El mantenimiento debe tener una cuenta presupuestaria.')
+    if (mantenimiento.orden_compra_id and
+            mantenimiento.orden_compra.cuenta_presupuestaria_id != mantenimiento.cuenta_presupuestaria_id):
+        raise ValueError('La cuenta presupuestaria del mantenimiento debe coincidir con la de la OC.')
+    if presupuesto is None:
+        presupuesto = Presupuesto.objects.filter(
+            cuenta_id=mantenimiento.cuenta_presupuestaria_id, anio=mantenimiento.fecha_ingreso.year
+        ).first()
+    if not presupuesto:
+        raise ValueError('No hay presupuesto asignado para la cuenta y el año del mantenimiento.')
+    proyectado = calcular_monto_ejecutado(presupuesto, mantenimiento)
+    agotado = presupuesto.monto_asignado > 0 and presupuesto.monto_ejecutado >= presupuesto.monto_asignado
+    if not presupuesto.activo and not agotado:
+        raise ValueError('El presupuesto de la cuenta está inactivo.')
+    if proyectado > presupuesto.monto_asignado:
+        from .services.presupuesto import formatear_monto
+        raise ValueError(
+            f'Presupuesto insuficiente. Asignado: ${formatear_monto(presupuesto.monto_asignado)}. '
+            f'Ejecución proyectada: ${formatear_monto(proyectado)}.'
+        )
+    return presupuesto
+
+
+def recalcular_monto_ejecutado(presupuesto):
+    agotado = presupuesto.monto_asignado > 0 and presupuesto.monto_ejecutado >= presupuesto.monto_asignado
+    presupuesto.monto_ejecutado = calcular_monto_ejecutado(presupuesto)
+    if agotado and presupuesto.monto_ejecutado < presupuesto.monto_asignado:
+        presupuesto.activo = True
     presupuesto.save(update_fields=['monto_ejecutado', 'activo'])
 
 

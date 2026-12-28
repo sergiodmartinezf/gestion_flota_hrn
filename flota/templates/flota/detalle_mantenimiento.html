@@ -46,6 +46,20 @@
                     <hr><p class="mb-0"><strong>Total real: ${{ mantenimiento.costo_total_real|clp }}</strong></p>
                 </div>
             </div>
+            {% with trazabilidad=mantenimiento.trazabilidad_presupuesto %}
+            <div class="card shadow-sm mt-3">
+                <div class="card-header"><strong>Trazabilidad presupuestaria</strong></div>
+                <div class="card-body">
+                    {% if trazabilidad %}
+                    <p><strong>Cuenta SIGFE:</strong> {{ trazabilidad.cuenta_sigfe|default:"Sin cuenta" }}</p>
+                    <p><strong>Folio SIGFE:</strong> {{ trazabilidad.folio_sigfe|default:"Sin folio" }}</p>
+                    <p class="mb-0"><strong>Presupuesto:</strong> {% if trazabilidad.presupuesto %}{{ trazabilidad.presupuesto.anio }} · {{ trazabilidad.presupuesto.cuenta.codigo }}{% else %}Sin presupuesto asignado{% endif %}</p>
+                    {% else %}
+                    <p class="mb-0">Sin asociaciones presupuestarias.</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endwith %}
         </div>
     </div>
 </div>

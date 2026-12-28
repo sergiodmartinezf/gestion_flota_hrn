@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Sum
+from django.db import transaction
 from django.core.exceptions import ValidationError
 from decimal import Decimal
 import json
@@ -202,9 +203,12 @@ def editar_mantenimiento(request, id):
         form = MantenimientoForm(request.POST, instance=mantenimiento)
         if form.is_valid():
             try:
-                mant = form.save()
+                mant = form.save(commit=False)
                 if mant.estado == 'Finalizado':
+                    mant.costo_total_real = ((mant.costo_mano_obra or 0) + (mant.costo_repuestos or 0) + (mant.costo_materiales or 0))
                     mant.ejecutar_cierre_presupuestario()
+                else:
+                    mant.save()
                 messages.success(request, 'Mantenimiento actualizado correctamente.')
                 return redirect('listar_mantenimientos')
             except Exception as e:
@@ -241,25 +245,17 @@ def finalizar_mantenimiento(request, id):
                     return render(request, 'flota/finalizar_mantenimiento.html', {'form': form, 'mantenimiento': mantenimiento})
 
             try:
-                mant.save()
+                with transaction.atomic():
+                    mant.ejecutar_cierre_presupuestario()
+                    vehiculo = mant.vehiculo
+                    vehiculo.estado = 'Disponible'
+                    vehiculo.save()
             except (ValueError, ValidationError) as e:
                 messages.error(request, str(e))
                 return render(request, 'flota/finalizar_mantenimiento.html', {
                     'form': form,
                     'mantenimiento': mantenimiento
                 })
-            try:
-                mant.ejecutar_cierre_presupuestario()
-            except ValueError as e:
-                messages.error(request, str(e))
-                return render(request, 'flota/finalizar_mantenimiento.html', {
-                    'form': form,
-                    'mantenimiento': mantenimiento
-                })
-
-            vehiculo = mant.vehiculo
-            vehiculo.estado = 'Disponible'
-            vehiculo.save()
 
             messages.success(request, 'Mantenimiento finalizado y presupuesto actualizado.')
             return redirect('listar_mantenimientos')
