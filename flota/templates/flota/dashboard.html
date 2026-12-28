@@ -1,5 +1,4 @@
 {% extends 'base.html' %}
-
 {% load static %}
 {% load moneda_clp %}
 
@@ -8,238 +7,69 @@
 {% block content %}
 <h2 class="mb-4"><i class="bi bi-speedometer2"></i> Dashboard</h2>
 <div class="row mb-4">
-    <div class="col-md-3">
-        <div class="card card-stat">
-            <div class="card-body">
-                <h5 class="card-title">Total Vehículos</h5>
-                <h2>{{ total_vehiculos }}</h2>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card card-stat" style="border-left-color: #198754;">
-            <div class="card-body">
-                <h5 class="card-title">Disponibles</h5>
-                <h2>{{ vehiculos_disponibles }}</h2>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card card-stat" style="border-left-color: #ffc107;">
-            <div class="card-body">
-                <h5 class="card-title">En Mantenimiento</h5>
-                <h2>{{ vehiculos_mantenimiento }}</h2>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card card-stat" style="border-left-color: #dc3545;">
-            <div class="card-body">
-                <h5 class="card-title">Costo Mensual</h5>
-                <h2>${{ costo_mensual_total|clp }}</h2>
-            </div>
-        </div>
-    </div>
+    <div class="col-md-3"><div class="card card-stat"><div class="card-body"><h5 class="card-title">Total Vehículos</h5><h2>{{ total_vehiculos }}</h2></div></div></div>
+    <div class="col-md-3"><div class="card card-stat" style="border-left-color: #198754;"><div class="card-body"><h5 class="card-title">Disponibles</h5><h2>{{ vehiculos_disponibles }}</h2></div></div></div>
+    <div class="col-md-3"><div class="card card-stat" style="border-left-color: #ffc107;"><div class="card-body"><h5 class="card-title">En Mantenimiento</h5><h2>{{ vehiculos_mantenimiento }}</h2></div></div></div>
+    <div class="col-md-3"><div class="card card-stat" style="border-left-color: #dc3545;"><div class="card-body"><h5 class="card-title">Costo Mensual</h5><h2>${{ costo_mensual_total|clp }}</h2></div></div></div>
 </div>
 
 <div class="row">
     <div class="col-md-6">
         <div class="card">
+            <div class="card-header"><h5 class="mb-0"><i class="bi bi-graph-up"></i> Costos acumulados del mes</h5></div>
+            <div class="card-body"><div class="position-relative" style="height: 360px;"><canvas id="grafico-costos-mensuales" aria-label="Costos acumulados de combustible, arriendo y mantenimiento durante el mes" role="img"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5><i class="bi bi-bell"></i> Alertas Activas</h5>
-                {% if alertas_activas %}
-                <span class="badge bg-danger">{{ alertas_activas|length }}</span>
-                {% endif %}
+                <h5 class="mb-0"><i class="bi bi-bell"></i> Alertas Activas {% if alertas_activas %}<span class="badge bg-danger ms-2">{{ alertas_activas|length }}</span>{% endif %}</h5>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#dashboard-alertas" aria-expanded="true" aria-controls="dashboard-alertas" aria-label="Minimizar o expandir Alertas Activas"><i class="bi bi-chevron-up"></i></button>
             </div>
-            <div class="card-body">
+            <div id="dashboard-alertas" class="collapse show"><div class="card-body">
                 {% if alertas_activas %}
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    <strong><i class="bi bi-exclamation-triangle-fill"></i> ¡ATENCIÓN!</strong>
-                    Hay {{ alertas_activas|length }} alerta(s) activa(s):
-                </div>
-
+                <div class="alert alert-danger" role="alert"><strong><i class="bi bi-exclamation-triangle-fill"></i> ¡ATENCIÓN!</strong> Hay {{ alertas_activas|length }} alerta(s) activa(s):</div>
                 <div class="list-group mb-3">
                     {% for alerta in alertas_activas %}
                     <div class="list-group-item {{ alerta.clase_item }}">
-                        <div class="d-flex w-100 justify-content-between align-items-start">
-                            <div class="me-2">
-                                <h6 class="mb-1">
-                                    <i class="bi {{ alerta.icono }}"></i> {{ alerta.titulo }}
-                                </h6>
-                                <small class="text-muted">{{ alerta.tipo }}{% if alerta.fecha %} - {{ alerta.fecha|date:"d/m H:i" }}{% endif %}</small>
-                            </div>
-                            {% if puede_eliminar_alertas %}
-                            <div class="ms-2 text-nowrap">
+                        <div class="d-flex w-100 justify-content-between align-items-start"><div class="me-2"><h6 class="mb-1"><i class="bi {{ alerta.icono }}"></i> {{ alerta.titulo }}</h6><small class="text-muted">{{ alerta.tipo }}{% if alerta.fecha %} - {{ alerta.fecha|date:"d/m H:i" }}{% endif %}</small></div>
+                        {% if puede_eliminar_alertas %}<div class="ms-2 text-nowrap">
                             {% if alerta.tipo_alerta == 'presupuesto' %}
-                            <form method="post"
-                                  action="{% url 'eliminar_alerta_presupuesto' alerta.id %}"
-                                  class="d-inline"
-                                  onsubmit="return confirm('¿Eliminar esta alerta?');">
-                                {% csrf_token %}
-                                <input type="hidden" name="next" value="{{ request.path }}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar alerta">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </form>
+                            <form method="post" action="{% url 'eliminar_alerta_presupuesto' alerta.id %}" class="d-inline" onsubmit="return confirm('¿Eliminar esta alerta?');">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar alerta"><i class="bi bi-trash"></i></button></form>
                             {% else %}
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-primary btn-registrar-accion-alerta"
-                                    title="{% if alerta.se_realizo_accion %}Editar acción{% else %}Registrar acción{% endif %}"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalRegistrarAccionAlerta"
-                                    data-alerta-url="{% url 'registrar_accion_alerta' alerta.id %}"
-                                    data-alerta-patente="{{ alerta.titulo }}"
-                                    data-alerta-desc="{{ alerta.descripcion }}"
-                                    data-alerta-solucion="{{ alerta.solucion }}"
-                                    data-alerta-next="{{ request.path }}">
-                                <i class="bi bi-pencil-square"></i>
-                            </button>
-                            <form method="post"
-                                  action="{% url 'eliminar_alerta' alerta.id %}"
-                                  class="d-inline"
-                                  onsubmit="return confirm('¿Eliminar esta alerta?');">
-                                {% csrf_token %}
-                                <input type="hidden" name="next" value="{{ request.path }}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar alerta">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </form>
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-registrar-accion-alerta" title="{% if alerta.se_realizo_accion %}Editar acción{% else %}Registrar acción{% endif %}" data-bs-toggle="modal" data-bs-target="#modalRegistrarAccionAlerta" data-alerta-url="{% url 'registrar_accion_alerta' alerta.id %}" data-alerta-patente="{{ alerta.titulo }}" data-alerta-desc="{{ alerta.descripcion }}" data-alerta-solucion="{{ alerta.solucion }}" data-alerta-next="{{ request.path }}"><i class="bi bi-pencil-square"></i></button>
+                            <form method="post" action="{% url 'eliminar_alerta' alerta.id %}" class="d-inline" onsubmit="return confirm('¿Eliminar esta alerta?');">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar alerta"><i class="bi bi-trash"></i></button></form>
                             {% endif %}
-                            </div>
-                            {% endif %}
-                        </div>
-                        <p class="mb-1 mt-2">{{ alerta.descripcion }}</p>
-                        <small class="text-muted">{{ alerta.detalle }}</small>
-                        {% if alerta.tipo_alerta == 'mantenimiento' and alerta.se_realizo_accion %}
-                        <div class="mt-2 small">
-                            <span class="badge bg-success">Acción registrada</span>
-                            {{ alerta.solucion }}
-                        </div>
-                        {% endif %}
+                        </div>{% endif %}</div>
+                        <p class="mb-1 mt-2">{{ alerta.descripcion }}</p><small class="text-muted">{{ alerta.detalle }}</small>
+                        {% if alerta.tipo_alerta == 'mantenimiento' and alerta.se_realizo_accion %}<div class="mt-2 small"><span class="badge bg-success">Acción registrada</span> {{ alerta.solucion }}</div>{% endif %}
                     </div>
                     {% endfor %}
                 </div>
-                {% else %}
-                <div class="text-center text-success">
-                    <i class="bi bi-check-circle-fill" style="font-size: 3rem;"></i>
-                    <p class="mt-2">No hay alertas activas</p>
-                </div>
-                {% endif %}
-
-                <div class="row text-center">
-                    <div class="col-6">
-                        <div class="border rounded p-2">
-                            <strong>{{ alertas_operativas_vigentes }}</strong><br>
-                            <small>Tipo: Mantenimiento</small>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="border rounded p-2">
-                            <strong>{{ presupuestos_alerta }}</strong><br>
-                            <small>Tipo: Presupuesto</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mt-3">
-                    <a href="{% url 'alertas' %}" class="btn btn-warning btn-sm me-2">
-                        <i class="bi bi-eye"></i> Ver Centro de Alertas
-                    </a>
-                </div>
-            </div>
+                {% else %}<div class="text-center text-success"><i class="bi bi-check-circle-fill" style="font-size: 3rem;"></i><p class="mt-2">No hay alertas activas</p></div>{% endif %}
+                <div class="row text-center"><div class="col-6"><div class="border rounded p-2"><strong>{{ alertas_operativas_vigentes }}</strong><br><small>Tipo: Mantenimiento</small></div></div><div class="col-6"><div class="border rounded p-2"><strong>{{ presupuestos_alerta }}</strong><br><small>Tipo: Presupuesto</small></div></div></div>
+                <div class="mt-3"><a href="{% url 'alertas' %}" class="btn btn-warning btn-sm me-2"><i class="bi bi-eye"></i> Ver Centro de Alertas</a></div>
+            </div></div>
         </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <h5><i class="bi bi-calendar-check"></i> Próximos Mantenimientos</h5>
-            </div>
-            <div class="card-body">
-                {% if proximos_mantenimientos %}
-                    <ul class="list-group">
-                        {% for mantenimiento in proximos_mantenimientos %}
-                        <li class="list-group-item">
-                            <strong>{{ mantenimiento.vehiculo.patente }}</strong> - 
-                            {{ mantenimiento.fecha_ingreso|date:"d/m/Y" }}
-                        </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p>No hay mantenimientos programados</p>
-                {% endif %}
-                <a href="{% url 'calendario_mantenciones' %}" class="btn btn-sm btn-primary mt-2">Ver Calendario</a>
-            </div>
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center"><h5 class="mb-0"><i class="bi bi-calendar-check"></i> Próximos Mantenimientos</h5><button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#dashboard-mantenimientos" aria-expanded="true" aria-controls="dashboard-mantenimientos" aria-label="Minimizar o expandir Próximos Mantenimientos"><i class="bi bi-chevron-up"></i></button></div>
+            <div id="dashboard-mantenimientos" class="collapse show"><div class="card-body">{% if proximos_mantenimientos %}<ul class="list-group">{% for mantenimiento in proximos_mantenimientos %}<li class="list-group-item"><strong>{{ mantenimiento.vehiculo.patente }}</strong> - {{ mantenimiento.fecha_ingreso|date:"d/m/Y" }}</li>{% endfor %}</ul>{% else %}<p>No hay mantenimientos programados</p>{% endif %}<a href="{% url 'calendario_mantenciones' %}" class="btn btn-sm btn-primary mt-2">Ver Calendario</a></div></div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center"><h5 class="mb-0"><i class="bi bi-truck"></i> Vehículos arrendados</h5><div><a href="{% url 'listar_arriendos' %}" class="btn btn-sm btn-outline-primary me-1">Ver todos</a><button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#dashboard-arriendos" aria-expanded="true" aria-controls="dashboard-arriendos" aria-label="Minimizar o expandir Vehículos arrendados"><i class="bi bi-chevron-up"></i></button></div></div>
+            <div id="dashboard-arriendos" class="collapse show"><div class="card-body">{% if arriendos_activos %}<ul class="list-group list-group-flush">{% for arriendo in arriendos_activos %}<li class="list-group-item d-flex justify-content-between align-items-center"><span><strong>{{ arriendo.vehiculo_arrendado.patente }}</strong> ({{ arriendo.proveedor.nombre_fantasia }}){% if arriendo.vehiculo_reemplazado %}<br><small class="text-muted">Reemplaza: {{ arriendo.vehiculo_reemplazado.patente }}</small>{% endif %}</span><small>{{ arriendo.fecha_inicio|date:"d/m/Y" }} - {{ arriendo.fecha_fin|date:"d/m/Y"|default:"-" }}</small></li>{% endfor %}</ul>{% else %}<p class="text-muted mb-0">No hay arriendos activos.</p>{% endif %}</div></div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center"><h5 class="mb-0"><i class="bi bi-graph-down"></i> Disponibilidad Histórica (mes actual)</h5><button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#dashboard-disponibilidad" aria-expanded="true" aria-controls="dashboard-disponibilidad" aria-label="Minimizar o expandir Disponibilidad Histórica"><i class="bi bi-chevron-up"></i></button></div>
+            <div id="dashboard-disponibilidad" class="collapse show"><div class="card-body"><table class="table table-sm mb-0"><thead><tr><th>Vehículo</th><th>Días Fuera</th><th>Estado</th></tr></thead><tbody>{% for item in vehiculos_con_disponibilidad %}<tr><td>{{ item.vehiculo.patente }}</td><td>{{ item.dias_fuera }}</td><td><span class="badge bg-secondary">{{ item.vehiculo.estado }}</span></td></tr>{% endfor %}</tbody></table></div></div>
         </div>
     </div>
 </div>
-
-<div class="row mt-4">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5><i class="bi bi-truck"></i> Vehículos arrendados</h5>
-                <a href="{% url 'listar_arriendos' %}" class="btn btn-sm btn-outline-primary">Ver todos</a>
-            </div>
-            <div class="card-body">
-                {% if arriendos_activos %}
-                <ul class="list-group list-group-flush">
-                    {% for arriendo in arriendos_activos %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span>
-                            <strong>{{ arriendo.vehiculo_arrendado.patente }}</strong>
-                            ({{ arriendo.proveedor.nombre_fantasia }})
-                            {% if arriendo.vehiculo_reemplazado %}
-                            <br><small class="text-muted">Reemplaza: {{ arriendo.vehiculo_reemplazado.patente }}</small>
-                            {% endif %}
-                        </span>
-                        <small>{{ arriendo.fecha_inicio|date:"d/m/Y" }} - {{ arriendo.fecha_fin|date:"d/m/Y"|default:"-" }}</small>
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p class="text-muted mb-0">No hay arriendos activos.</p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <h5><i class="bi bi-graph-down"></i> Disponibilidad Histórica (mes actual)</h5>
-            </div>
-            <div class="card-body">
-                <table class="table table-sm mb-0">
-                    <thead>
-                        <tr>
-                            <th>Vehículo</th>
-                            <th>Días Fuera</th>
-                            <th>Estado</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in vehiculos_con_disponibilidad %}
-                        <tr>
-                            <td>{{ item.vehiculo.patente }}</td>
-                            <td>{{ item.dias_fuera }}</td>
-                            <td><span class="badge bg-secondary">{{ item.vehiculo.estado }}</span></td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
-
-{% if puede_eliminar_alertas %}
-{% include 'flota/includes/modal_resolver_alerta.html' %}
-{% endif %}
-
+{% if puede_eliminar_alertas %}{% include 'flota/includes/modal_resolver_alerta.html' %}{% endif %}
 {% endblock %}
 
 {% block extra_js %}
+{{ costos_grafico|json_script:"datos-costos-mensuales" }}
 <script src="{% static 'js/dashboard.js' %}"></script>
-{% if puede_eliminar_alertas %}
-<script src="{% static 'js/resolver_alerta.js' %}"></script>
-{% endif %}
+{% if puede_eliminar_alertas %}<script src="{% static 'js/resolver_alerta.js' %}"></script>{% endif %}
 {% endblock %}
