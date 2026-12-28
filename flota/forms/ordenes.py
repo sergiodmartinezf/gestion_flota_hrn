@@ -12,6 +12,7 @@ from ..models import (
 )
 from ..constants import cuenta_valida_para_mantenimiento
 from ..services.presupuesto import validar_presupuesto_disponible, formatear_monto
+from ..services.montos_orden_compra import impuesto_desde_neto, neto_desde_total
 from ..validators import validar_rut_chileno, normalizar_rut
 
 class OrdenCompraForm(forms.ModelForm):
@@ -37,7 +38,7 @@ class OrdenCompraForm(forms.ModelForm):
             'fecha_emision': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
             'proveedor': forms.Select(attrs={'class': 'form-control'}),
             'monto_neto': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '0'}),
-            'impuesto': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '0'}),
+            'impuesto': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '0', 'readonly': True}),
             'monto_total': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '0'}),
             'id_licitacion': forms.TextInput(attrs={'class': 'form-control'}),
             'folio_sigfe': forms.TextInput(attrs={'class': 'form-control'}),
@@ -88,6 +89,14 @@ class OrdenCompraForm(forms.ModelForm):
 
     def clean(self):
         datos = super().clean()
+        neto = datos.get('monto_neto')
+        impuesto = datos.get('impuesto')
+        total = datos.get('monto_total')
+        if neto is not None and impuesto is not None and total is not None:
+            # Al ingresar el total, el redondeo inverso puede diferir en un peso.
+            if (total != neto + impuesto or
+                    (impuesto != impuesto_desde_neto(neto) and neto != neto_desde_total(total))):
+                self.add_error(None, 'Los montos deben coincidir y el impuesto debe corresponder al 19 % del neto, considerando el redondeo a pesos.')
         cuenta = datos.get('cuenta_presupuestaria')
         fecha = datos.get('fecha_emision')
         monto = datos.get('monto_total')

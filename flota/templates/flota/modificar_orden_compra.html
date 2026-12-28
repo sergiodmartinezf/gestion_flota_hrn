@@ -1,10 +1,13 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block content %}
 <h2>Modificar Orden de Compra: {{ orden.nro_oc }}</h2>
 <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
+    <p>Ingrese el neto o el total para calcular los demás montos con IVA del 19 %.</p>
     {{ form.as_p }}
     <button type="submit" class="btn btn-primary">Guardar Cambios</button>
     <a href="{% url 'detalle_orden_compra' orden.id %}" class="btn btn-secondary">Cancelar</a>
 </form>
+<script src="{% static 'js/montos_orden_compra.js' %}"></script>
 {% endblock %}
