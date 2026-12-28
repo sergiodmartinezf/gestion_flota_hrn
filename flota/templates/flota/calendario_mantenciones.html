@@ -67,7 +67,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Vehículo *</label>
-                        <select name="vehiculo" id="programar_vehiculo" class="form-control" required>
+                        <select name="vehiculo" id="programar_vehiculo" class="form-control" required {% if orden_trabajo %}disabled{% endif %}>
                             <option value="">Seleccione un vehículo</option>
                             {% for vehiculo in vehiculos %}
                             <option value="{{ vehiculo.id }}" 
@@ -78,6 +78,9 @@
                             </option>
                             {% endfor %}
                         </select>
+                        {% if orden_trabajo %}
+                        <input type="hidden" name="vehiculo" value="{{ orden_trabajo.vehiculo_id }}">
+                        {% endif %}
                     </div>
                     {% if orden_trabajo %}
                     <input type="hidden" name="orden_trabajo" value="{{ orden_trabajo.id }}">
@@ -92,12 +95,21 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Proveedor/Taller *</label>
-                        <select name="proveedor" id="programar_proveedor" class="form-control" required>
+                        <select name="proveedor" id="programar_proveedor" class="form-control" required {% if orden_trabajo %}disabled{% endif %}>
                             <option value="">Seleccione un proveedor</option>
+                            {% if orden_trabajo and not orden_trabajo.proveedor.activo or orden_trabajo and not orden_trabajo.proveedor.es_taller %}
+                            <option value="{{ orden_trabajo.proveedor_id }}" selected>{{ orden_trabajo.proveedor.nombre_fantasia }}</option>
+                            {% endif %}
                             {% for proveedor in proveedores %}
-                            <option value="{{ proveedor.id }}">{{ proveedor.nombre_fantasia }}</option>
+                            <option value="{{ proveedor.id }}" {% if orden_trabajo.proveedor_id == proveedor.id %}selected{% endif %}>{{ proveedor.nombre_fantasia }}</option>
                             {% endfor %}
                         </select>
+                        {% if orden_trabajo %}
+                        <input type="hidden" name="proveedor" value="{{ orden_trabajo.proveedor_id }}">
+                        {% if not orden_trabajo.proveedor.activo %}
+                        <div class="alert alert-warning mt-2">El proveedor de la OT está inactivo. Revise la OT antes de programar el mantenimiento.</div>
+                        {% endif %}
+                        {% endif %}
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Cuenta presupuestaria</label>

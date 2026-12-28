@@ -54,6 +54,7 @@ class OrdenCompra(models.Model):
         Al guardar una OC, validar y gestionar presupuesto si corresponde.
         NOTA: El consumo real del presupuesto se hace a través de signals que recalculan basándose en las OCs activas (no anuladas).
         """
+        self.validar_relaciones_trabajo()
         is_new = self.pk is None
 
         # Si es nueva OC o se cambió el monto/estado, validar presupuesto
@@ -100,7 +101,23 @@ class OrdenCompra(models.Model):
         return f"OC {self.nro_oc} - {self.proveedor.nombre_fantasia}"
 
     def clean(self):
+        super().clean()
+        self.validar_relaciones_trabajo()
         if self.cuenta_presupuestaria and self.presupuesto:
             if self.presupuesto.cuenta != self.cuenta_presupuestaria:
                 raise ValidationError('La cuenta presupuestaria de la OC debe coincidir con la cuenta del presupuesto')
+
+    def validar_relaciones_trabajo(self):
+        if self.orden_trabajo_id:
+            ot = self.orden_trabajo
+            if self.vehiculo_id != ot.vehiculo_id or self.proveedor_id != ot.proveedor_id:
+                raise ValidationError('El vehículo y el proveedor de la OC deben coincidir con los de la OT.')
+        if self.pk:
+            vinculados = self.mantenimientos_directos.all()
+            if vinculados.exclude(vehiculo_id=self.vehiculo_id).exists():
+                raise ValidationError('El vehículo de la OC debe coincidir con el de los mantenimientos asociados.')
+            if vinculados.exclude(proveedor_id=self.proveedor_id).exists():
+                raise ValidationError('El proveedor de la OC debe coincidir con el de los mantenimientos asociados.')
+            if self.orden_trabajo_id and vinculados.exclude(orden_trabajo_id=self.orden_trabajo_id).exists():
+                raise ValidationError('La OT de la OC debe coincidir con la de los mantenimientos asociados.')
 

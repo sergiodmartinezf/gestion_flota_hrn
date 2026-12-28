@@ -89,6 +89,16 @@ class OrdenCompraForm(forms.ModelForm):
 
     def clean(self):
         datos = super().clean()
+        orden_trabajo = datos.get('orden_trabajo')
+        vehiculo = datos.get('vehiculo')
+        proveedor = datos.get('proveedor')
+        if orden_trabajo:
+            if vehiculo and vehiculo.pk != orden_trabajo.vehiculo_id:
+                self.add_error('vehiculo', 'El vehículo debe coincidir con el de la OT.')
+            elif not vehiculo:
+                datos['vehiculo'] = orden_trabajo.vehiculo
+            if proveedor and proveedor.pk != orden_trabajo.proveedor_id:
+                self.add_error('proveedor', 'El proveedor debe coincidir con el de la OT.')
         neto = datos.get('monto_neto')
         impuesto = datos.get('impuesto')
         total = datos.get('monto_total')

@@ -266,10 +266,6 @@ def finalizar_mantenimiento(request, id):
 
     else:
         form = FinalizarMantenimientoForm(instance=mantenimiento, initial={'fecha_salida': timezone.now().date()})
-        form.fields['orden_compra'].queryset = OrdenCompra.objects.filter(
-            vehiculo=mantenimiento.vehiculo,
-            estado__in=['EMITIDA', 'ACEPTADA']
-        ).order_by('-fecha_emision')
 
     return render(request, 'flota/finalizar_mantenimiento.html', {
         'form': form,

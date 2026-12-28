@@ -4,6 +4,7 @@ from django.forms import formset_factory, inlineformset_factory
 from datetime import datetime
 from django.utils import timezone
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from ..models import (
     Usuario, Vehiculo, Proveedor, OrdenCompra, OrdenTrabajo,
     Presupuesto, Arriendo, HojaRuta, Viaje, PacienteTraslado, CargaCombustible,
@@ -149,6 +150,9 @@ class ProgramarMantenimientoForm(forms.ModelForm):
         cuenta_presupuestaria = cleaned_data.get('cuenta_presupuestaria')
         fecha_ingreso = cleaned_data.get('fecha_ingreso')
         costo_estimado = cleaned_data.get('costo_estimado') or 0
+        orden_trabajo = cleaned_data.get('orden_trabajo')
+        if orden_trabajo and not orden_trabajo.proveedor.activo:
+            self.add_error('orden_trabajo', 'El proveedor de la OT está inactivo. Revise la OT antes de programar el mantenimiento.')
 
         # Para filtro dinámico de opciones de cuentas
         if tipo and vehiculo and cuenta_presupuestaria:
@@ -202,6 +206,14 @@ class FinalizarMantenimientoForm(forms.ModelForm):
         # Orden de Compra obligatoria para cierre administrativo
         self.fields['orden_compra'].required = True
         self.fields['orden_compra'].help_text = 'Obligatorio para cerrar el mantenimiento.'
+        self.fields['orden_compra'].queryset = OrdenCompra.objects.filter(
+            vehiculo_id=self.instance.vehiculo_id,
+            proveedor_id=self.instance.proveedor_id,
+        ).filter(
+            Q(estado__iexact='EMITIDA') | Q(estado__iexact='ACEPTADA')
+        ).filter(
+            Q(orden_trabajo__isnull=True) | Q(orden_trabajo_id=self.instance.orden_trabajo_id)
+        ).order_by('-fecha_emision')
         self.fields['costo_materiales'].required = False
         # Formatear fecha_salida para input type="date"
         if self.instance.pk and self.instance.fecha_salida:

@@ -298,7 +298,9 @@ def registrar_orden_trabajo(request):
 # Listar Órdenes de Trabajo
 @login_required
 def listar_ordenes_trabajo(request):
-    ordenes = OrdenTrabajo.objects.all().order_by('-fecha_solicitud', 'nro_ot')
+    ordenes = OrdenTrabajo.objects.select_related(
+        'vehiculo', 'proveedor'
+    ).prefetch_related('ordenes_compra').order_by('-fecha_solicitud', 'nro_ot')
     
     # Filtros
     desde_filtro = request.GET.get('desde', '')

@@ -60,11 +60,13 @@
     </div>
 
     <!-- Botón para registrar nueva OT -->
+    {% if user.rol == 'Administrador' %}
     <div class="mb-3">
         <a href="{% url 'registrar_orden_trabajo' %}" class="btn btn-success">
             <i class="bi bi-plus-circle"></i> Nueva Orden de Trabajo
         </a>
     </div>
+    {% endif %}
 
     <!-- Tabla de órdenes de trabajo -->
     <div class="card">
@@ -106,6 +108,7 @@
                                    title="Ver detalles">
                                     <i class="bi bi-eye"></i>
                                 </a>
+                                {% if user.rol == 'Administrador' %}
                                 <a href="{% url 'modificar_orden_trabajo' orden.id %}" class="btn btn-sm btn-warning me-1"
                                    title="Editar">
                                     <i class="bi bi-pencil"></i>
@@ -114,6 +117,7 @@
                                    title="Eliminar">
                                     <i class="bi bi-trash"></i>
                                 </a>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}

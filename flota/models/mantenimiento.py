@@ -60,6 +60,26 @@ class Mantenimiento(models.Model):
         verbose_name = 'Mantenimiento'
         verbose_name_plural = 'Mantenimientos'
 
+    def clean(self):
+        super().clean()
+        errores = []
+        if self.orden_trabajo_id:
+            ot = self.orden_trabajo
+            if self.vehiculo_id and ot.vehiculo_id != self.vehiculo_id:
+                errores.append('El vehículo del mantenimiento debe coincidir con el de la OT.')
+            if self.proveedor_id and ot.proveedor_id != self.proveedor_id:
+                errores.append('El proveedor del mantenimiento debe coincidir con el de la OT.')
+        if self.orden_compra_id:
+            oc = self.orden_compra
+            if self.vehiculo_id and oc.vehiculo_id != self.vehiculo_id:
+                errores.append('La OC debe corresponder al vehículo del mantenimiento.')
+            if self.proveedor_id and oc.proveedor_id != self.proveedor_id:
+                errores.append('La OC debe corresponder al proveedor del mantenimiento.')
+            if oc.orden_trabajo_id and oc.orden_trabajo_id != self.orden_trabajo_id:
+                errores.append('La OT de la OC debe coincidir con la OT del mantenimiento.')
+        if errores:
+            raise ValidationError(errores)
+
     def puede_cerrar_administrativamente(self):
         """
         Verifica si el mantenimiento cumple las condiciones para cierre administrativo (normativa hospitalaria: estado Finalizado requiere OC y costos reales).
