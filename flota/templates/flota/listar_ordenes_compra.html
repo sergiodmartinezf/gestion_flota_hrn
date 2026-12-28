@@ -76,6 +76,7 @@
     </div>
 
     <!-- Botones para registrar nueva OC -->
+    {% if user.rol == 'Administrador' %}
     <div class="mb-3">
         <div class="btn-group" role="group">
             <a href="{% url 'importar_oc' %}" class="btn btn-success">
@@ -86,6 +87,7 @@
             </a>
         </div>
     </div>
+    {% endif %}
 
     <!-- Tabla de órdenes de compra -->
     <div class="card">
